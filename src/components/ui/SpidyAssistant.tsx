@@ -10,7 +10,8 @@ import {
   useTransform,
   useVelocity,
 } from "framer-motion";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Zap } from "lucide-react";
+import SpiderCrawl from "@/components/ui/SpiderCrawl";
 import { SECTIONS } from "@/lib/sections";
 import { goToChapter } from "@/lib/nav";
 import { useActiveSection } from "@/hooks/useActiveSection";
@@ -81,6 +82,11 @@ export default function SpidyAssistant() {
     }
   });
   const [bubble, setBubble] = useState(false);
+  // Auto-pilot tour: a spider crawls onto the screen while the page scrolls itself to the bottom.
+  const [crawling, setCrawling] = useState(false);
+  const [reduceMotion] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
   const [status, setStatus] = useState<Status>("IDLE");
   const [wide, setWide] = useState(() => typeof window !== "undefined" && window.innerWidth >= 1000);
 
@@ -121,7 +127,13 @@ export default function SpidyAssistant() {
     return () => clearTimeout(t);
   }, [bubble, screen, index]);
 
-  const open = screen === "on" || (screen === "auto" && bubble);
+  const open = !crawling && (screen === "on" || (screen === "auto" && bubble));
+
+  const startCrawl = () => {
+    if (reduceMotion || crawling) return;
+    setBubble(false);
+    setCrawling(true);
+  };
   const screenOff = screen === "off";
 
   const toggleScreen = () => {
@@ -244,6 +256,8 @@ export default function SpidyAssistant() {
 
   return (
     <>
+      {crawling && <SpiderCrawl onDone={() => setCrawling(false)} />}
+
       {/* The tether Spidy hangs from; it sways as he swings */}
       <motion.div
         aria-hidden
@@ -349,7 +363,6 @@ export default function SpidyAssistant() {
               <div style={{ display: "flex", gap: 6 }}>
                 <button
                   className="spidy-btn"
-                  style={{ flex: 1 }}
                   onClick={() => goTo(prev.id)}
                   disabled={index === 0}
                   aria-label={`Go to ${prev.label}`}
@@ -358,12 +371,21 @@ export default function SpidyAssistant() {
                 </button>
                 <button
                   className="spidy-btn"
-                  style={{ flex: 1 }}
                   onClick={() => goTo(next.id)}
                   disabled={index === SECTIONS.length - 1}
                   aria-label={`Go to ${next.label}`}
                 >
                   <ChevronDown size={15} />
+                </button>
+                <button
+                  className="spidy-btn"
+                  onClick={startCrawl}
+                  disabled={reduceMotion}
+                  title={reduceMotion ? "Turned off because your device asks for reduced motion" : "A spider crawls down the whole page for you"}
+                  style={{ flex: 1, gap: 6, color: "#02040a", background: "var(--cyan)" }}
+                >
+                  <Zap size={13} />
+                  AUTO-PILOT
                 </button>
               </div>
             </motion.div>
