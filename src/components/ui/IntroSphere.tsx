@@ -1,128 +1,144 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
-const POINTS = 1400;
-const CORE_POINTS = 150;
-const ASSEMBLE_MS = 1800;
+const ASSEMBLE_MS = 1650;
 const BURST_MS = 1100;
 
-interface P {
-  tx: number;
-  ty: number;
-  tz: number;
-  sx: number;
-  sy: number;
-  sz: number;
-}
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const smooth = (value: number) => value * value * (3 - 2 * value);
 
-const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-
-/** A rotating dot-sphere that assembles from scattered points, with a flickering core cloud. `size` is the drawing resolution; the canvas always fills its parent so it stays concentric with the rings. */
-export default function IntroSphere({ size = 400, burst = false }: { size?: number; burst?: boolean }) {
+export default function IntroSphere({ anchor, burst }: {
+  anchor: RefObject<HTMLDivElement | null>;
+  burst: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const burstAt = useRef<number | null>(null);
 
   useEffect(() => {
-    if (burst && burstAt.current === null) burstAt.current = performance.now();
+    burstAt.current = burst ? performance.now() : null;
   }, [burst]);
 
   useEffect(() => {
     const canvas = ref.current;
+    const target = anchor.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    if (!canvas || !target || !ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const count = window.innerWidth < 600 ? 850 : 1400;
     const golden = Math.PI * (3 - Math.sqrt(5));
-    const shell: P[] = Array.from({ length: POINTS }, (_, i) => {
-      const y = 1 - (2 * (i + 0.5)) / POINTS;
+    const shell = Array.from({ length: count }, (_, i) => {
+      const y = 1 - (2 * (i + 0.5)) / count;
       const r = Math.sqrt(1 - y * y);
-      const phi = i * golden;
-      const a = Math.random() * Math.PI * 2;
-      const b = Math.acos(2 * Math.random() - 1);
-      const d = 2.5 + Math.random() * 2;
       return {
-        tx: Math.cos(phi) * r,
-        ty: y,
-        tz: Math.sin(phi) * r,
-        sx: Math.sin(b) * Math.cos(a) * d,
-        sy: Math.sin(b) * Math.sin(a) * d,
-        sz: Math.cos(b) * d,
+        x: Math.cos(i * golden) * r,
+        y,
+        z: Math.sin(i * golden) * r,
+        startX: Math.random(),
+        startY: Math.random(),
+        delay: Math.random() * 850,
+        bend: (Math.random() - 0.5) * 0.56,
       };
     });
-    const core = Array.from({ length: CORE_POINTS }, () => {
+    const core = Array.from({ length: 150 }, () => {
       const a = Math.random() * Math.PI * 2;
-      const b = Math.acos(2 * Math.random() - 1);
+      const z = Math.random() * 2 - 1;
+      const plane = Math.sqrt(1 - z * z);
       const r = Math.cbrt(Math.random()) * 0.34;
-      return { x: Math.sin(b) * Math.cos(a) * r, y: Math.sin(b) * Math.sin(a) * r, z: Math.cos(b) * r };
+      return { x: Math.cos(a) * plane * r, y: Math.sin(a) * plane * r, z: z * r };
     });
 
-    const R = size * 0.315;
-    const c = size / 2;
-    const start = performance.now();
-    let raf = 0;
-
-    const project = (x: number, y: number, z: number, ry: number, rx: number) => {
-      const cy = Math.cos(ry);
-      const sy = Math.sin(ry);
-      const x1 = x * cy + z * sy;
-      const z1 = -x * sy + z * cy;
-      const cx = Math.cos(rx);
-      const sx = Math.sin(rx);
-      const y2 = y * cx - z1 * sx;
-      const z2 = y * sx + z1 * cx;
-      const s = 3 / (3 - z2);
-      return { x: c + x1 * R * s, y: c + y2 * R * s, z: z2 };
+    let width = 0;
+    let height = 0;
+    const resize = () => {
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
+
+    const start = performance.now();
+    const cosTilt = Math.cos(0.38);
+    const sinTilt = Math.sin(0.38);
+    let raf = 0;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const t = now - start;
-      // 0 until the visitor taps, then 0 to 1 over the spread-away animation
-      const bt = burstAt.current === null ? 0 : Math.min(1, (now - burstAt.current) / BURST_MS);
-      const spread = 1 + bt * bt * 1.8;
+      if (!width || !height) return;
+      const reduce = motion.matches;
+      const elapsed = now - start;
+      const bt = burstAt.current === null ? 0 : clamp((now - burstAt.current) / (reduce ? 200 : BURST_MS));
+      const spread = reduce ? 1 : 1 + bt * bt * 1.8;
       const fade = 1 - bt;
-      const ry = reduce ? 0.6 : t * 0.00032;
-      const rx = 0.38;
-      ctx.clearRect(0, 0, size, size);
+      const bounds = canvas.getBoundingClientRect();
+      const box = target.getBoundingClientRect();
+      const cx = box.left - bounds.left + box.width / 2;
+      const cy = box.top - bounds.top + box.height / 2;
+      const radius = box.width * 0.315;
+      const pointScale = box.width / 400;
+      ctx.clearRect(0, 0, width, height);
+      if (radius <= 0 || fade <= 0) return;
 
-      const glow = ctx.createRadialGradient(c, c, 0, c, c, R * 1.1);
-      glow.addColorStop(0, `rgba(34,211,238,${0.42 * fade})`);
-      glow.addColorStop(0.5, `rgba(34,211,238,${0.12 * fade})`);
+      const project = (x: number, y: number, z: number, cos: number, sin: number) => {
+        const rx = x * cos + z * sin;
+        const rz = -x * sin + z * cos;
+        const depth = y * sinTilt + rz * cosTilt;
+        const scale = radius * spread * 3 / (3 - depth);
+        return { x: cx + rx * scale, y: cy + (y * cosTilt - rz * sinTilt) * scale, depth };
+      };
+
+      const glowStrength = (reduce ? 1 : smooth(clamp((elapsed - 550) / 1800))) * fade;
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.1);
+      glow.addColorStop(0, `rgba(34,211,238,${0.42 * glowStrength})`);
+      glow.addColorStop(0.5, `rgba(34,211,238,${0.12 * glowStrength})`);
       glow.addColorStop(1, "rgba(34,211,238,0)");
       ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(cx - radius * 1.1, cy - radius * 1.1, radius * 2.2, radius * 2.2);
 
-      shell.forEach((p, i) => {
-        const k = reduce ? 1 : ease(Math.min(1, Math.max(0, (t - i * 0.5) / ASSEMBLE_MS)));
-        const q = project(
-          (p.sx + (p.tx - p.sx) * k) * spread,
-          (p.sy + (p.ty - p.sy) * k) * spread,
-          (p.sz + (p.tz - p.sz) * k) * spread,
-          ry,
-          rx
-        );
-        const depth = (q.z + 1) / 2;
-        ctx.fillStyle = `rgba(70,230,255,${(0.3 + depth * 0.7) * fade})`;
-        const s = 0.9 + depth * 1.6;
-        ctx.fillRect(q.x - s / 2, q.y - s / 2, s, s);
-      });
+      const spin = reduce ? 0.6 : elapsed * 0.00032;
+      const cos = Math.cos(spin);
+      const sin = Math.sin(spin);
+      for (const p of shell) {
+        const age = elapsed - p.delay;
+        if (!reduce && age <= 0) continue;
+        const k = reduce ? 1 : smooth(clamp(age / ASSEMBLE_MS));
+        const visible = reduce ? 1 : smooth(clamp(age / 310));
+        const dot = project(p.x, p.y, p.z, cos, sin);
+        const x0 = p.startX * width;
+        const y0 = p.startY * height;
+        // Curve through the screen in projection, then attach to the rotating 3D surface.
+        const arc = Math.sin(k * Math.PI) * p.bend;
+        const x = x0 + (dot.x - x0) * k + (dot.y - y0) * arc;
+        const y = y0 + (dot.y - y0) * k - (dot.x - x0) * arc;
+        const depth = (dot.depth + 1) / 2;
+        const size = pointScale * (0.9 + depth * 1.6) * (0.55 + 0.45 * k);
+        ctx.fillStyle = `rgba(70,230,255,${(0.3 + depth * 0.7) * visible * fade})`;
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      }
 
-      const swirl = reduce ? 0 : -t * 0.0007;
+      const swirl = reduce ? 0 : -elapsed * 0.0007;
+      const coreCos = Math.cos(swirl);
+      const coreSin = Math.sin(swirl);
       core.forEach((p, i) => {
-        const jitter = reduce ? 0 : Math.sin(t * 0.004 + i) * 0.015;
-        const q = project((p.x + jitter) * spread, (p.y - jitter) * spread, p.z * spread, swirl, rx);
-        ctx.fillStyle = `rgba(190,250,255,${(0.25 + ((q.z + 0.4) / 0.8) * 0.55) * fade})`;
-        ctx.fillRect(q.x - 0.7, q.y - 0.7, 1.4, 1.4);
+        const jitter = reduce ? 0 : Math.sin(elapsed * 0.004 + i) * 0.015;
+        const dot = project(p.x + jitter, p.y - jitter, p.z, coreCos, coreSin);
+        const size = 1.4 * pointScale;
+        ctx.fillStyle = `rgba(190,250,255,${(0.25 + ((dot.depth + 0.4) / 0.8) * 0.55) * glowStrength})`;
+        ctx.fillRect(dot.x - size / 2, dot.y - size / 2, size, size);
       });
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [size]);
 
-  return <canvas ref={ref} aria-hidden style={{ width: "100%", height: "100%", display: "block" }} />;
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [anchor]);
+
+  return <canvas ref={ref} aria-hidden style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />;
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import IntroSphere from "@/components/ui/IntroSphere";
 
@@ -9,10 +9,9 @@ const CHAR_MS = 30;
 const SPREAD_MS = 1100;
 
 const LINES = [
-  "Hello, I'm SPIDY.",
-  "An AI assistant developed by SHIVA DHIKSHITH.",
-  "Designed to assist you.",
-  "Let's get started.",
+  "Hi, I'm SPIDY!",
+  "I'm an AI assistant built by Shiva Dhikshith Koppu.",
+  "Let me show you around his portfolio.",
 ];
 const FULL = LINES.join("\n");
 
@@ -113,6 +112,7 @@ export default function LoadingScreen() {
     };
   }, [reduce]);
 
+  const sphereAnchor = useRef<HTMLDivElement>(null);
   const typed = FULL.slice(0, chars).split("\n");
   const today = new Date()
     .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
@@ -162,17 +162,16 @@ export default function LoadingScreen() {
             {today}
           </motion.div>
 
+          <IntroSphere anchor={sphereAnchor} burst={entering} />
           {/* The hologram: sphere and rings assemble on arrival, then fly outward and fade when the visitor taps */}
           <motion.div
+            ref={sphereAnchor}
             initial={{ opacity: 0, scale: 0.85 }}
             animate={entering ? { opacity: 0, scale: 3 } : { opacity: 1, scale: 1 }}
             transition={entering ? { duration: spreadS, ease: [0.5, 0, 0.9, 0.4] } : { duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
             style={{ position: "relative", width: "min(700px, 88vw, calc(100svh - 18rem))", aspectRatio: "1", display: "grid", placeItems: "center" }}
           >
             <Rings />
-            <div style={{ width: "100%", height: "100%" }}>
-              <IntroSphere size={400} burst={entering} />
-            </div>
           </motion.div>
 
           <motion.div
