@@ -44,17 +44,17 @@ function SpidyCore() {
     <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden>
       <defs>
         <radialGradient id="spidy-core" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor="#5fa9b6" />
-          <stop offset="40%" stopColor="#0b5f73" />
-          <stop offset="100%" stopColor="#5e101b" />
+          <stop offset="0%" stopColor="#d8fbff" />
+          <stop offset="40%" stopColor="#5de8ff" />
+          <stop offset="100%" stopColor="#1597b5" />
         </radialGradient>
       </defs>
-      <g stroke="#0e6578" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="#70efff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
         {legs.map((d, i) => (
           <path key={i} d={d} className="spidy-leg" style={{ animationDelay: `${i * -0.18}s` }} />
         ))}
       </g>
-      <ellipse cx="32" cy="38" rx="8" ry="10" fill="#010308" stroke="#6e1220" strokeWidth="1.4" />
+      <ellipse cx="32" cy="38" rx="8" ry="10" fill="#123748" stroke="#ff7588" strokeWidth="2" />
       <circle cx="32" cy="26" r="6" fill="url(#spidy-core)" />
       <circle cx="30" cy="25" r="1.3" fill="#02040a" />
       <circle cx="34" cy="25" r="1.3" fill="#02040a" />
@@ -179,7 +179,7 @@ export default function SpidyAssistant() {
   const velocity = useSpring(useVelocity(scrollY), { stiffness: 120, damping: 30 });
   const scrollTilt = useTransform(velocity, [-3000, 3000], [-22, 22]);
   const tilt = useTransform([scrollTilt, swingTilt], ([a, b]: number[]) => a + b);
-  const glow = useTransform(velocity, (v) => `drop-shadow(0 0 ${2 + Math.min(Math.abs(v) / 120, 8)}px rgba(34,211,238,0.22))`);
+  const glow = useTransform(velocity, (v) => `drop-shadow(0 0 ${2 + Math.min(Math.abs(v) / 120, 8)}px rgba(34,211,238,0.42))`);
   // Spidy trails the scroll like he's hanging on a thread: sags when you scroll, swings back when you stop.
   const lag = useSpring(useTransform(velocity, [-3000, 3000], [-46, 46]), { stiffness: 90, damping: 9 });
   const orbY = useTransform([sy, lag], ([a, b]: number[]) => a + b);
@@ -405,9 +405,8 @@ export default function SpidyAssistant() {
             width: ORB,
             height: ORB,
             borderRadius: "50%",
-            border: screenOff ? "1px solid rgba(160,180,200,0.25)" : "1px solid rgba(34,211,238,0.2)",
-            background: "radial-gradient(circle at 50% 40%, rgba(34,211,238,0.03), rgba(0,2,6,0.99) 75%)",
-            opacity: screenOff ? 0.6 : 1,
+            border: screenOff ? "1px solid rgba(160,180,200,0.55)" : "1px solid rgba(34,211,238,0.72)",
+            background: "radial-gradient(circle at 50% 40%, #103143, #030811 75%)",
             padding: 4,
           }}
         >
@@ -421,7 +420,7 @@ export default function SpidyAssistant() {
               animation: "spin-slow 9s linear infinite",
             }}
           />
-          <motion.div style={{ width: "100%", height: "100%", rotate: tilt, filter: screenOff ? "grayscale(1)" : glow }}>
+          <motion.div style={{ width: "100%", height: "100%", rotate: tilt, filter: glow }}>
             <SpidyCore />
           </motion.div>
         </motion.button>
