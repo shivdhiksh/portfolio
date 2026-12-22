@@ -60,8 +60,8 @@ export const SECTIONS: SectionMeta[] = [
     title: "Projects",
     colors: ["#e11d48", "#f59e0b"],
     lines: [
-      "Projects slide past as you scroll. Fun fact: I'm one of them.",
-      "Projects again. Pick one and check the code.",
+      "Here are Shiva’s projects. Fun fact: I'm one of them.",
+      "Projects again. Open a project repository to explore the code.",
     ],
     facts: [`${projects.length} projects`],
   },

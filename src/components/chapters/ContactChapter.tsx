@@ -24,11 +24,10 @@ const LINKS = [
 ];
 
 export default function ContactChapter() {
-  const [sent, setSent] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
@@ -36,8 +35,7 @@ export default function ContactChapter() {
   const onSubmit = (d: FormData) => {
     const body = `${d.message}\n\n— ${d.name} (${d.email})`;
     window.open(`mailto:${EMAIL}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(body)}`, "_self");
-    setSent(true);
-    reset();
+    setDraftReady(true);
   };
 
   return (
@@ -80,33 +78,33 @@ export default function ContactChapter() {
           </Rv>
 
           <Rv delay={0.1}>
-            <form className="panel" style={{ padding: "clamp(1.2rem,3vw,2.2rem)" }} onSubmit={handleSubmit(onSubmit)} noValidate>
+            <form className="panel" style={{ padding: "clamp(1.2rem,3vw,2.2rem)" }} onChange={() => setDraftReady(false)} onSubmit={handleSubmit(onSubmit, () => setDraftReady(false))} noValidate>
               <label className="field">
                 <span>Name</span>
-                <input {...register("name")} autoComplete="name" />
-                {errors.name && <em>{errors.name.message}</em>}
+                <input {...register("name")} aria-invalid={!!errors.name} aria-describedby={errors.name ? "name-error" : undefined} autoComplete="name" />
+                {errors.name && <em id="name-error" role="alert">{errors.name.message}</em>}
               </label>
               <label className="field">
                 <span>Email</span>
-                <input type="email" {...register("email")} autoComplete="email" />
-                {errors.email && <em>{errors.email.message}</em>}
+                <input type="email" {...register("email")} aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} autoComplete="email" />
+                {errors.email && <em id="email-error" role="alert">{errors.email.message}</em>}
               </label>
               <label className="field">
                 <span>Subject</span>
-                <input {...register("subject")} />
-                {errors.subject && <em>{errors.subject.message}</em>}
+                <input {...register("subject")} aria-invalid={!!errors.subject} aria-describedby={errors.subject ? "subject-error" : undefined} />
+                {errors.subject && <em id="subject-error" role="alert">{errors.subject.message}</em>}
               </label>
               <label className="field">
                 <span>Message</span>
-                <textarea rows={4} {...register("message")} />
-                {errors.message && <em>{errors.message.message}</em>}
+                <textarea rows={4} {...register("message")} aria-invalid={!!errors.message} aria-describedby={errors.message ? "message-error" : undefined} />
+                {errors.message && <em id="message-error" role="alert">{errors.message.message}</em>}
               </label>
               <button className="btn-line solid" type="submit">
                 Send via email <ArrowUpRight size={14} />
               </button>
-              {sent && (
-                <p className="mono" style={{ marginTop: "1rem", fontSize: "0.74rem", color: "var(--cyan)" }}>
-                  Opening your email app with the message ready to send…
+              {draftReady && (
+                <p role="status" className="mono" style={{ marginTop: "1rem", fontSize: "0.74rem", color: "var(--cyan)" }}>
+                  Draft prepared. Send it from your email app. If the app does not open, use the email address above.
                 </p>
               )}
             </form>

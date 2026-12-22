@@ -12,7 +12,6 @@ export interface Project {
   liveLabel?: string;
 }
 
-// Résumé projects use the résumé wording. The three GitHub projects are written from their READMEs.
 export const projects: Project[] = [
   {
     id: "valmentor-ai",
@@ -72,18 +71,22 @@ export const projects: Project[] = [
     github: "https://github.com/shivdhiksh/MEDSAFE-Mobile",
   },
   {
-    id: "sentinel-boot-tracker",
-    title: "Sentinel Boot Tracker",
-    category: "Automation · Python",
-    description:
-      "A lightweight Windows laptop monitoring tool that sends Telegram notifications on startup, shutdown, lock, and unlock, and can be controlled remotely through a secure bot.",
-    tech: ["Python", "Telegram Bot API", "psutil", "PySide6", "Windows Task Scheduler", "VBScript"],
-    features: [
-      "Real-time Telegram alerts with battery status and Windows geolocation for startup, shutdown, lock, and unlock events.",
-      "Remote command engine built on an allowlist: no arbitrary shell execution, strict single-user authorization, and a structured audit trail.",
-      "Remote telemetry for CPU, RAM, disk, battery, uptime, and network, plus confirmed lock, shutdown, and restart.",
-    ],
-    github: "https://github.com/shivdhiksh/sentinel-boot-tracker",
+    id: "nexus-careeros",
+    title: "Nexus CareerOS",
+    category: "AI · Career tools",
+    description: "An autonomous AI platform for career intelligence.",
+    tech: [],
+    features: [],
+    github: "https://github.com/shivdhiksh/nexus-careeros",
+  },
+  {
+    id: "gestura",
+    title: "Gestura",
+    category: "Computer vision · Desktop",
+    description: "Controls a laptop with real-time hand gestures.",
+    tech: ["Python", "OpenCV", "MediaPipe", "PySide6"],
+    features: [],
+    github: "https://github.com/shivdhiksh/Gestura",
   },
   {
     id: "twitter-sentiment",

@@ -31,10 +31,10 @@ export default function Navbar() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
       >
-        <button className="nav-brand" onClick={() => go("home")} aria-label="Back to the gate">
+        <a className="nav-brand" href="#home" onClick={() => setOpen(false)} aria-label="Portfolio home">
           <span className="mark">SDK</span>
           <span className="hidden sm:inline">Shiva Dhikshith</span>
-        </button>
+        </a>
 
         <nav className="nav-links" aria-label="Chapters">
           {SECTIONS.slice(1).map((s, i) => (
@@ -47,21 +47,23 @@ export default function Navbar() {
           </a>
         </nav>
 
-        <button className="nav-burger" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button className="nav-burger" aria-label={open ? "Close menu" : "Open menu"} aria-controls="mobile-nav" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </motion.header>
 
       <AnimatePresence>
         {open && (
-          <motion.div
-            className="glass"
+          <motion.nav
+            id="mobile-nav"
+            aria-label="Mobile navigation"
+            className="glass mobile-nav"
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             style={{ position: "fixed", top: 64, left: 12, right: 12, zIndex: 49, padding: "0.6rem", borderRadius: 6 }}
           >
-            {SECTIONS.map((s, i) => (
+            {SECTIONS.slice(1).map((s, i) => (
               <button
                 key={s.id}
                 onClick={() => go(s.id)}
@@ -74,13 +76,14 @@ export default function Navbar() {
                   fontSize: "0.74rem",
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
-                  color: active === i ? "var(--cyan)" : "var(--bone)",
+                  color: active === i + 1 ? "var(--cyan)" : "var(--bone)",
                 }}
               >
-                {String(i).padStart(2, "0")} — {s.label}
+                {s.label}
               </button>
             ))}
-          </motion.div>
+            <a className="mobile-resume mono" href="/resume" onClick={() => setOpen(false)}>Résumé</a>
+          </motion.nav>
         )}
       </AnimatePresence>
     </>

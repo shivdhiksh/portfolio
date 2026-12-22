@@ -22,9 +22,12 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Shiva Dhikshith Koppu | AI Developer & Full Stack Engineer",
+  title: {
+    default: "Shiva Dhikshith Koppu | AI & Full-Stack Portfolio",
+    template: "%s | Shiva Dhikshith Koppu",
+  },
   description:
-    "Portfolio of Shiva Dhikshith Koppu — AI Developer, Full Stack Engineer, and Machine Learning Enthusiast. Building intelligent systems and scalable web applications.",
+    "Explore Shiva Dhikshith Koppu’s AI, automation, and full-stack projects, along with his experience, technical skills, and résumé.",
   keywords: [
     "Shiva Dhikshith Koppu",
     "AI Developer",

@@ -44,13 +44,16 @@ export default function SignalChapter() {
       try {
         const [u, r] = await Promise.all([
           fetch(`https://api.github.com/users/${USERNAME}`),
-          fetch(`https://api.github.com/users/${USERNAME}/repos?sort=updated&per_page=6`),
+          fetch(`https://api.github.com/users/${USERNAME}/repos?sort=updated&per_page=100`),
         ]);
         if (!u.ok || !r.ok) throw new Error("GitHub API unavailable");
         const [userData, repoData] = await Promise.all([u.json(), r.json()]);
         if (cancelled) return;
         setUser(userData);
-        setRepos(Array.isArray(repoData) ? repoData : []);
+        if (!Array.isArray(repoData)) throw new Error("Unexpected GitHub response");
+        setRepos(repoData.filter((repo: GitHubRepo) =>
+          !["sentinelboottracker", "sentinelx", "sentilanx"].includes(repo.name.toLowerCase().replace(/[^a-z0-9]/g, ""))
+        ).slice(0, 6));
         setState("ready");
       } catch {
         if (!cancelled) setState("offline");
@@ -87,15 +90,16 @@ export default function SignalChapter() {
         </Rv>
 
         <div style={{ marginTop: "2.4rem" }}>
-          {state === "loading" && <p className="mono" style={{ color: "var(--muted)" }}>Pulling telemetry…</p>}
+          {state === "loading" && <p role="status" className="mono" style={{ color: "var(--muted)" }}>Loading GitHub repositories…</p>}
           {state === "offline" && (
-            <p className="body-copy">
+            <p role="alert" className="body-copy">
               GitHub didn&apos;t answer just now.{" "}
               <a href={`https://github.com/${USERNAME}`} style={{ color: "var(--cyan)" }} target="_blank" rel="noopener noreferrer">
                 Open the profile directly →
               </a>
             </p>
           )}
+          {state === "ready" && <p role="status" className="sr-only">{repos.length} repositories loaded.</p>}
           {repos.map((r, i) => (
             <Rv key={r.id} delay={i * 0.05} y={14}>
               <a className="repo" href={r.html_url} target="_blank" rel="noopener noreferrer">

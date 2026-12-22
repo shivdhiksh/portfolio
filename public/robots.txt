@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://shivadhikshith.dev/sitemap.xml
+Sitemap: https://portfolio-fawn-six-24.vercel.app/sitemap.xml
