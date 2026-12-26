@@ -1823,21 +1823,76 @@ body {
   }
 }
 
-.projects-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+.project-carousel {
   margin-top: 2rem;
 }
-.projects-grid .mission {
+.project-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  padding: 1rem clamp(2rem, 13vw, 11rem);
+  overflow: clip;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+.project-stage[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+.project-stage[data-dragging] .project-slide {
+  transition: opacity 220ms ease;
+}
+.project-slide {
+  grid-area: 1 / 1;
+  display: grid;
+  min-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  --roll-radius: 80cqw;
+  transform: translateZ(calc(-1 * var(--roll-radius)))
+    rotateY(calc(var(--turn) + var(--drag-angle, 0deg)))
+    translateZ(var(--roll-radius));
+  backface-visibility: hidden;
+  transition: transform 520ms cubic-bezier(.22,.7,.25,1), opacity 260ms ease;
+}
+.project-slide[data-position="near"] {
+  opacity: 0.74;
+}
+.project-slide[data-position="active"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.project-slide .mission {
   min-width: 0;
   overflow-wrap: anywhere;
   grid-template-columns: minmax(0, 1fr);
 }
-.projects-grid .project-tech {
+.project-tech {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+.project-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.project-controls button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-stage[data-dragging] .project-slide,
+  .project-slide {
+    --drag-angle: 0deg;
+    transition: none;
+  }
 }
 .project-tech:not(:empty) {
   margin-top: 1.2rem;
@@ -1865,11 +1920,6 @@ body {
   font-size: 0.74rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-}
-@media (min-width: 720px) {
-  .projects-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (min-width: 1000px) {
   .mobile-nav {
