@@ -10,7 +10,7 @@ const TURN_DEGREES = 64;
 
 function Mission({ p, index, color }: { p: Project; index: number; color: string }) {
   return (
-    <article className="mission panel" aria-label={p.title}>
+    <article data-assemble={index * 28} className="mission panel" aria-label={p.title}>
       <div>
         <span className="eyebrow" style={{ color }}>
           {String(index + 1).padStart(2, "0")} · {p.category}
@@ -48,9 +48,32 @@ function Mission({ p, index, color }: { p: Project; index: number; color: string
 
 export default function MissionsChapter() {
   const [active, setActive] = useState(0);
-  const start = useRef<{ x: number; y: number; pointer: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number; pointer: number; vertical?: boolean } | null>(null);
   const count = projects.length;
   const move = (step: number) => setActive((index) => (index + step + count) % count);
+
+  function setAxis(stage: HTMLDivElement, vertical: boolean) {
+    stage.toggleAttribute("data-vertical", vertical);
+    if (vertical) {
+      const face = stage.querySelector<HTMLElement>('[data-position="active"]')!;
+      // Match the vertical radius to the card height, including wrapped mobile text.
+      stage.style.setProperty("--vertical-radius", `${face.offsetHeight * 0.8}px`);
+    }
+  }
+
+  function navigate(step: number, vertical = false) {
+    const stage = stageRef.current;
+    if (!stage || start.current) return;
+    if (stage.hasAttribute("data-vertical") !== vertical) {
+      // Position the adjacent faces on the chosen axis before starting the turn.
+      stage.dataset.dragging = "true";
+      setAxis(stage, vertical);
+      void stage.offsetWidth;
+      delete stage.dataset.dragging;
+    }
+    move(step);
+  }
 
   function resetDrag(stage: HTMLDivElement) {
     start.current = null;
@@ -63,20 +86,24 @@ export default function MissionsChapter() {
     if (origin?.pointer !== event.pointerId) return;
     const x = event.clientX - origin.x;
     const y = event.clientY - origin.y;
-    if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(y) * 1.3) return;
     const stage = event.currentTarget;
-    const angle = Math.max(-TURN_DEGREES, Math.min(TURN_DEGREES, x / stage.clientWidth * 150));
-    stage.dataset.dragging = "true";
+    if (origin.vertical === undefined) {
+      if (Math.max(Math.abs(x), Math.abs(y)) < 8) return;
+      origin.vertical = Math.abs(y) > Math.abs(x);
+      stage.dataset.dragging = "true";
+      setAxis(stage, origin.vertical);
+    }
+    const fraction = origin.vertical ? y / stage.clientHeight : x / stage.clientWidth;
+    const angle = Math.max(-TURN_DEGREES, Math.min(TURN_DEGREES, fraction * 150));
     stage.style.setProperty("--drag-angle", `${angle}deg`);
   }
 
   function finishSwipe(event: PointerEvent<HTMLDivElement>) {
     const origin = start.current;
     if (origin?.pointer !== event.pointerId) return;
+    const distance = origin.vertical ? event.clientY - origin.y : event.clientX - origin.x;
     resetDrag(event.currentTarget);
-    const x = event.clientX - origin.x;
-    const y = event.clientY - origin.y;
-    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.3) move(x < 0 ? 1 : -1);
+    if (origin.vertical !== undefined && Math.abs(distance) > 45) move(distance < 0 ? 1 : -1);
   }
 
   return (
@@ -91,14 +118,16 @@ export default function MissionsChapter() {
           aria-roledescription="carousel"
           tabIndex={0}
           onKeyDown={(event) => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
             event.preventDefault();
             if ((event.target as HTMLElement).closest(".project-slide")) event.currentTarget.focus();
-            move(event.key === "ArrowLeft" ? -1 : 1);
+            navigate(event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1,
+              event.key === "ArrowUp" || event.key === "ArrowDown");
           }}
         >
           <div
             className="project-stage"
+            ref={stageRef}
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0 || (event.target as HTMLElement).closest("a, button")) return;
               start.current = { x: event.clientX, y: event.clientY, pointer: event.pointerId };
@@ -127,14 +156,14 @@ export default function MissionsChapter() {
             })}
           </div>
           <div className="project-controls">
-            <button type="button" className="btn-line" aria-label="Previous project" onClick={() => move(-1)}>
+            <button type="button" className="btn-line" aria-label="Previous project" onClick={() => navigate(-1)}>
               <ChevronLeft size={20} />
             </button>
             <span className="mono" role="status">
               {active + 1} / {count}
               <span className="sr-only"> {projects[active].title}</span>
             </span>
-            <button type="button" className="btn-line" aria-label="Next project" onClick={() => move(1)}>
+            <button type="button" className="btn-line" aria-label="Next project" onClick={() => navigate(1)}>
               <ChevronRight size={20} />
             </button>
           </div>

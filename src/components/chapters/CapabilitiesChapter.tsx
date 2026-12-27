@@ -21,9 +21,9 @@ export default function CapabilitiesChapter() {
               </Rv>
               <div className="skill-chips">
                 {cat.skills.map((s, i) => (
-                  <Rv key={s} delay={i * 0.05} y={12}>
+                  <div key={s} data-assemble={i * 35}>
                     <span className="skill-chip">{s}</span>
-                  </Rv>
+                  </div>
                 ))}
               </div>
             </div>

@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowUpRight, Mail } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/BrandIcons";
-import { MaskLines, Rv, SecHead } from "@/components/ui/Reveal";
+import { MaskLines, SecHead } from "@/components/ui/Reveal";
 
 const EMAIL = "koppu.shivadhikshith@gmail.com";
 
@@ -44,17 +44,18 @@ export default function ContactChapter() {
       <div className="chapter-inner">
         <SecHead num="06" label="Contact" right="Open to work" />
         <MaskLines className="h-sec" lines={["Let's build something", <>that <em>thinks.</em></>]} />
-        <Rv delay={0.2} className="text-card" style={{ maxWidth: "36rem", marginTop: "1.6rem" }}>
+        <div data-assemble={100} className="text-card" style={{ maxWidth: "36rem", marginTop: "1.6rem" }}>
           <p className="lead">
             Open to AI/ML and full-stack roles, collaborations, or just a conversation about what&apos;s next.
           </p>
-        </Rv>
+        </div>
 
         <div className="contact-grid">
-          <Rv>
-            {LINKS.map((l) => (
+          <div>
+            {LINKS.map((l, i) => (
               <a
                 key={l.label}
+                data-assemble={i * 55}
                 className="contact-link"
                 href={l.href}
                 target={l.href.startsWith("http") ? "_blank" : undefined}
@@ -70,14 +71,14 @@ export default function ContactChapter() {
                 <ArrowUpRight size={16} />
               </a>
             ))}
-            <div className="contact-link" style={{ cursor: "default" }}>
+            <div data-assemble={165} className="contact-link" style={{ cursor: "default" }}>
               <span>
                 <small>Location</small>India
               </span>
             </div>
-          </Rv>
+          </div>
 
-          <Rv delay={0.1}>
+          <div data-assemble={80}>
             <form className="panel" style={{ padding: "clamp(1.2rem,3vw,2.2rem)" }} onChange={() => setDraftReady(false)} onSubmit={handleSubmit(onSubmit, () => setDraftReady(false))} noValidate>
               <label className="field">
                 <span>Name</span>
@@ -108,7 +109,7 @@ export default function ContactChapter() {
                 </p>
               )}
             </form>
-          </Rv>
+          </div>
         </div>
       </div>
     </section>

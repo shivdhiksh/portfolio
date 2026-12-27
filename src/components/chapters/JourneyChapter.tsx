@@ -30,7 +30,7 @@ export default function JourneyChapter() {
                 <motion.i style={{ scaleY: grow }} />
               </div>
               {experiences.map((e) => (
-                <Rv key={e.id} className="tl-item">
+                <div data-assemble="" key={e.id} className="tl-item">
                   <span className="when">{e.period}</span>
                   <h4>{e.title}</h4>
                   <p className="org">
@@ -41,7 +41,7 @@ export default function JourneyChapter() {
                       <li key={b}>{b}</li>
                     ))}
                   </ul>
-                </Rv>
+                </div>
               ))}
             </div>
           </div>
@@ -54,17 +54,17 @@ export default function JourneyChapter() {
             </Rv>
             <div style={{ marginTop: "1rem" }}>
               {certifications.map((c, i) => (
-                <Rv className="ach cert" key={c.id} delay={i * 0.05} y={16}>
+                <div className="ach cert" key={c.id} data-assemble={i * 40}>
                   <span className="yr">{c.date}</span>
                   <div>
                     <h5>{c.title}</h5>
                     <p>{c.issuer}</p>
                   </div>
-                </Rv>
+                </div>
               ))}
             </div>
 
-            <Rv delay={0.1}>
+            <div data-assemble={80}>
               <div className="panel" style={{ padding: "1.2rem 1.4rem", marginTop: "1.4rem" }}>
                 <p className="lead" style={{ fontSize: "1rem" }}>
                   Want the whole story on one page?
@@ -75,7 +75,7 @@ export default function JourneyChapter() {
                   </a>
                 </div>
               </div>
-            </Rv>
+            </div>
           </div>
         </div>
       </div>

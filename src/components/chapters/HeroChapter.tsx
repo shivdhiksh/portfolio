@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Rv, MaskLines } from "@/components/ui/Reveal";
+import HeroName from "@/components/ui/HeroName";
+import { Rv } from "@/components/ui/Reveal";
 import { goToChapter } from "@/lib/nav";
 import { useEntered } from "@/hooks/useEntered";
 
@@ -55,14 +56,8 @@ export default function HeroChapter() {
         <Rv className="eyebrow" y={10} when={entered}>
           <span className="dot" /> Portfolio · Introduction
         </Rv>
-        <MaskLines
-          as="h1"
-          className="h-hero"
-          delay={0.2}
-          when={entered}
-          lines={["Shiva Dhikshith", <><em>Koppu.</em></>]}
-        />
-        <Rv delay={0.7} className="hero-sub" when={entered}>
+        <HeroName entered={entered} />
+        <div className="hero-sub" data-assemble={350}>
           <p className="lead">
             AI developer and full-stack engineer. I build intelligent systems and the software around them, from
             machine-learning models to products that ship.
@@ -82,7 +77,7 @@ export default function HeroChapter() {
               Contact
             </button>
           </div>
-        </Rv>
+        </div>
       </motion.div>
 
       <div className="hero-spacer" />
@@ -96,7 +91,7 @@ export default function HeroChapter() {
         </Rv>
         <div className="chips">
           {CHIPS.map((c, i) => (
-            <Rv key={c.id} delay={1 + i * 0.08} y={20} when={entered}>
+            <div key={c.id} data-assemble={600 + i * 80}>
               <button className="chip-card" onClick={() => goToChapter(c.id)} style={{ width: "100%" }}>
                 <span className="num">{c.num}</span>
                 <span>
@@ -104,7 +99,7 @@ export default function HeroChapter() {
                   <p>{c.text}</p>
                 </span>
               </button>
-            </Rv>
+            </div>
           ))}
         </div>
       </div>

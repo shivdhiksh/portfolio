@@ -117,6 +117,23 @@ button {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
+.hologram-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+[data-forming="pending"] {
+  opacity: 0;
+}
+[data-forming="active"] {
+  opacity: var(--formed, 0);
+  mask-image: radial-gradient(circle, black calc(var(--formed, 0) * 3px), transparent calc(var(--formed, 0) * 3px + 0.45px));
+  mask-size: 4px 4px;
+}
+
 .site-main,
 .site-foot {
   position: relative;
@@ -133,14 +150,10 @@ button {
   line-height: 0.98;
   color: var(--bone);
 }
-.h-hero {
-  font-size: clamp(2.8rem, 9.2vw, 9rem);
-}
 .h-sec {
   font-size: clamp(2.2rem, 5.6vw, 5.4rem);
 }
-.h-sec em,
-.h-hero em {
+.h-sec em {
   font-style: normal;
   background: linear-gradient(95deg, var(--cyan), #ffffff 55%, var(--red));
   -webkit-background-clip: text;
@@ -1586,9 +1599,6 @@ body {
    Type and containers scale with viewport height too, so the first
    screen of each chapter is fully visible on shorter laptop displays.
 ────────────────────────────────────────────────────────────── */
-.h-hero {
-  font-size: clamp(2.3rem, min(7.4vw, 11.5vh), 7rem);
-}
 .h-sec {
   font-size: clamp(1.9rem, min(4.8vw, 8vh), 4.4rem);
 }
@@ -1667,9 +1677,6 @@ body {
 }
 
 /* Short screens: the whole hero (title, intro, buttons) must fit above the fold */
-.h-hero {
-  font-size: clamp(2.2rem, min(7.2vw, 9.4vh), 7rem);
-}
 .hero {
   padding-top: 5.2rem;
 }
@@ -1857,10 +1864,17 @@ body {
   backface-visibility: hidden;
   transition: transform 520ms cubic-bezier(.22,.7,.25,1), opacity 260ms ease;
 }
+.project-stage[data-vertical] .project-slide {
+  --roll-radius: var(--vertical-radius);
+  transform: translateZ(calc(-1 * var(--roll-radius)))
+    rotateX(calc(-1 * (var(--turn) + var(--drag-angle, 0deg))))
+    translateZ(var(--roll-radius));
+}
 .project-slide[data-position="near"] {
   opacity: 0.74;
 }
 .project-slide[data-position="active"] {
+  touch-action: pinch-zoom;
   opacity: 1;
   pointer-events: auto;
 }
@@ -1931,11 +1945,47 @@ body {
   .field textarea {
     font-size: 1rem;
   }
-  .h-hero {
-    font-size: clamp(1.85rem, 8.6vw, 2.8rem);
-  }
   .repo,
   .contact-link {
     min-width: 0;
+  }
+}
+
+.hero-name {
+  position: relative;
+  margin: 0.44em 0 0.32em;
+  font-size: min(6.65vw, 10.6vh, 7.6rem);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.23em;
+  width: fit-content;
+  max-width: 100%;
+}
+.hero-first {
+  display: flex;
+  gap: 0.34em;
+}
+.hero-name svg {
+  height: 1em;
+  width: auto;
+  flex: none;
+  filter: drop-shadow(0 0.04em #08445c) drop-shadow(0 3px 9px #020914);
+}
+.hero-name > svg {
+  filter: drop-shadow(0 0.04em #721932) drop-shadow(0 3px 9px #020914);
+}
+.hero-name canvas {
+  position: absolute;
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  .hero-name {
+    font-size: 10.5vw;
+  }
+  .hero-first {
+    gap: 0.23em;
+    flex-direction: column;
+    align-items: start;
   }
 }

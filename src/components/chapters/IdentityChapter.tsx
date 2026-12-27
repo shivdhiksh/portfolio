@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { MaskLines, Rv, SecHead } from "@/components/ui/Reveal";
+import { MaskLines, SecHead } from "@/components/ui/Reveal";
 import { projects } from "@/data/projects";
 
 const PILLARS = [
@@ -30,7 +30,7 @@ export default function IdentityChapter() {
               className="h-sec"
               lines={["Engineer by craft.", <>Explorer by <em>default.</em></>]}
             />
-            <Rv delay={0.2} className="text-card" style={{ marginTop: "2rem", maxWidth: "40rem" }}>
+            <div data-assemble={100} className="text-card" style={{ marginTop: "2rem", maxWidth: "40rem" }}>
               <p className="lead">
                 I&apos;m a Computer Science (Data Science) student specializing in Artificial Intelligence, Machine Learning, and
                 Full-Stack Development.
@@ -47,10 +47,10 @@ export default function IdentityChapter() {
                   Status · Open to work
                 </span>
               </div>
-            </Rv>
+            </div>
           </div>
 
-          <Rv delay={0.15} y={40}>
+          <div data-assemble={80} style={{ maxWidth: 420 }}>
             <div className="portrait">
               <Image
                 src="/profile.jpg"
@@ -64,31 +64,27 @@ export default function IdentityChapter() {
             <p className="mono" style={{ marginTop: "0.8rem", fontSize: "0.66rem", letterSpacing: "0.2em", color: "var(--muted)" }}>
               SDK-001 // AI DEVELOPER · FULL STACK · ML
             </p>
-          </Rv>
+          </div>
         </div>
 
-        <Rv>
-          <div className="stats">
-            {STATS.map((s) => (
-              <div className="stat" key={s.l}>
-                <b>{s.v}</b>
-                <span>{s.l}</span>
-              </div>
-            ))}
-          </div>
-        </Rv>
+        <div className="stats">
+          {STATS.map((s) => (
+            <div className="stat" data-assemble="" key={s.l}>
+              <b>{s.v}</b>
+              <span>{s.l}</span>
+            </div>
+          ))}
+        </div>
 
-        <Rv>
-          <div className="pillars">
-            {PILLARS.map((p) => (
-              <div className="pillar" key={p.title}>
-                <i>{p.n}</i>
-                <h4>{p.title}</h4>
-                <p>{p.text}</p>
-              </div>
-            ))}
-          </div>
-        </Rv>
+        <div className="pillars">
+          {PILLARS.map((p) => (
+            <div className="pillar" data-assemble="" key={p.title}>
+              <i>{p.n}</i>
+              <h4>{p.title}</h4>
+              <p>{p.text}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

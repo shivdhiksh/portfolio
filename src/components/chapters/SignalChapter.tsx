@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, GitFork, Star } from "lucide-react";
-import { MaskLines, Rv, SecHead } from "@/components/ui/Reveal";
+import { MaskLines, SecHead } from "@/components/ui/Reveal";
 
 const USERNAME = "shivdhiksh";
 
@@ -78,16 +78,14 @@ export default function SignalChapter() {
         <SecHead num="05" label="GitHub" right="Live data" />
         <MaskLines className="h-sec" lines={["Commits", <>don&apos;t <em>lie.</em></>]} />
 
-        <Rv>
-          <div className="stats">
-            {stats.map((s) => (
-              <div className="stat" key={s.l}>
-                <b>{s.v ?? "—"}</b>
-                <span>{s.l}</span>
-              </div>
-            ))}
-          </div>
-        </Rv>
+        <div className="stats">
+          {stats.map((s) => (
+            <div className="stat" data-assemble="" key={s.l}>
+              <b>{s.v ?? "—"}</b>
+              <span>{s.l}</span>
+            </div>
+          ))}
+        </div>
 
         <div style={{ marginTop: "2.4rem" }}>
           {state === "loading" && <p role="status" className="mono" style={{ color: "var(--muted)" }}>Loading GitHub repositories…</p>}
@@ -101,7 +99,7 @@ export default function SignalChapter() {
           )}
           {state === "ready" && <p role="status" className="sr-only">{repos.length} repositories loaded.</p>}
           {repos.map((r, i) => (
-            <Rv key={r.id} delay={i * 0.05} y={14}>
+            <div key={r.id} data-assemble={i * 45}>
               <a className="repo" href={r.html_url} target="_blank" rel="noopener noreferrer">
                 <div>
                   <h4>{r.name}</h4>
@@ -123,7 +121,7 @@ export default function SignalChapter() {
                   <ArrowUpRight size={14} />
                 </div>
               </a>
-            </Rv>
+            </div>
           ))}
         </div>
       </div>

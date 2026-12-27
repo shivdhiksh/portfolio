@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { createSpiderModel } from "./spiderModel";
 
 interface Props {
   /** Called once the spider has left the screen, whether it finished the page or was interrupted. */
@@ -11,13 +12,13 @@ interface Props {
  * Four legs per side, tetrapod gait: legs 0 and 2 on one side move together with legs 1 and 3 on the other.
  */
 const LEGS = [
-  { hip: [9, 14], rest: [72, 54] },
-  { hip: [10, 5], rest: [96, 20] },
-  { hip: [10, -4], rest: [94, -20] },
-  { hip: [9, -13], rest: [70, -58] },
+  { hip: [9, 14], rest: [54, 77] },
+  { hip: [10, 5], rest: [87, 30] },
+  { hip: [10, -4], rest: [88, -28] },
+  { hip: [9, -13], rest: [57, -76] },
 ] as const;
-const L1 = 46; // hip to knee
-const L2 = 62; // knee to ankle
+const L1 = 49; // hip to knee
+const L2 = 59; // knee to ankle
 const TARSUS = 15; // ankle to foot tip
 /** Share of each step cycle a foot spends planted on the page (more than half, so opposite legs never swing together). */
 const DUTY = 0.62;
@@ -48,6 +49,7 @@ export default function SpiderCrawl({ onDone }: Props) {
       return;
     }
 
+    const model = createSpiderModel();
     let w = 0;
     let h = 0;
     let scale = 1;
@@ -105,34 +107,28 @@ export default function SpiderCrawl({ onDone }: Props) {
     /** Canvas-style rotation of a point. */
     const rot = (x: number, y: number, a: number) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
-    /** Two-bone solve from hip to ankle; the knee bends away from the body. */
-    const solve = (hx: number, hy: number, ax: number, ay: number, bx: number, by: number, l1: number, l2: number) => {
-      let dx = ax - hx;
-      let dy = ay - hy;
-      let dist = Math.hypot(dx, dy) || 1;
-      const max = l1 + l2 - 0.5;
-      if (dist > max) {
-        dx = (dx / dist) * max;
-        dy = (dy / dist) * max;
-        dist = max;
-      }
-      const min = Math.abs(l1 - l2) + 0.5;
-      if (dist < min) {
-        dx = (dx / dist) * min;
-        dy = (dy / dist) * min;
-        dist = min;
-      }
-      const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
-      const hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-      const mx = hx + (dx / dist) * a;
-      const my = hy + (dy / dist) * a;
-      const px = -dy / dist;
-      const py = dx / dist;
-      const k1 = [mx + px * hh, my + py * hh];
-      const k2 = [mx - px * hh, my - py * hh];
-      const farFromBody = (k: number[]) => Math.hypot(k[0] - bx, k[1] - by);
-      return { knee: farFromBody(k1) > farFromBody(k2) ? k1 : k2, ankle: [hx + dx, hy + dy] };
-    };
+    // Bias each raised joint toward the outside of its own leg fan.
+    // A fixed bend plane keeps the knee from flipping when the ankle passes the hip.
+    function solveLeg(dx: number, dy: number, lift: number, side: number, row: number) {
+      const dz = 5 + lift * 16 - 12;
+      const distance = Math.max(1, Math.hypot(dx, dy, dz));
+      const along = (L1 * L1 - L2 * L2 + distance * distance) / (2 * distance);
+      const height = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+      const outward = (1.5 - row) * 0.52;
+      const dot = (side * dx * 0.36 + outward * dy + dz) / (distance * distance);
+      const px = side * 0.36 - dot * dx;
+      const py = outward - dot * dy;
+      const pz = 1 - dot * dz;
+      const bend = height / Math.hypot(px, py, pz);
+      return {
+        x: dx * along / distance + px * bend,
+        y: dy * along / distance + py * bend,
+        z: 12 + dz * along / distance + pz * bend,
+      };
+    }
+
+    const feet = Array.from({ length: 8 }, () => ({ x: 0, y: 0, planted: false, lastSwing: 0 }));
+    let previousScroll = scrollPos;
 
     const stroke = (x1: number, y1: number, x2: number, y2: number, width: number, color: string) => {
       // A soft glow and a dark underlay keep thin legs readable over bright and dark parts of the page alike.
@@ -176,7 +172,7 @@ export default function SpiderCrawl({ onDone }: Props) {
       } else if (phase === "crawl") {
         const remaining = maxScroll - scrollPos;
         // Cruising speed is capped so the legs never need to beat faster than a spider plausibly can.
-        const cruise = clamp(maxScroll / 18, 260, 560 * scale);
+        const cruise = clamp(maxScroll / 24, 140, 305 * scale);
         const ramp = easeInOut(clamp(inPhase / 1.6, 0, 1));
         const slow = clamp(remaining * 2.4 + 30, 0, cruise);
         speed = Math.min(cruise * ramp, slow);
@@ -200,17 +196,17 @@ export default function SpiderCrawl({ onDone }: Props) {
       }
 
       // Stride grows with speed up to a limit; the cadence then follows from how fast the ground moves.
-      const strideBody = clamp(gaitSpeed / (3.2 * scale), 18, 66);
+      const strideBody = clamp(gaitSpeed / (4.4 * scale), 22, 46);
       const cadence = (gaitSpeed * DUTY) / (strideBody * scale);
       gait += cadence * dt;
 
       // The spider wanders left and right a little and leans into each turn.
-      const amp = w * (w < 700 ? 0.12 : 0.16);
+      const amp = Math.min(105 * scale, w * 0.115);
       const wander = Math.sin(elapsed * 0.5);
       const lateralVel = Math.cos(elapsed * 0.5) * 0.5 * amp;
       const lean = -Math.atan2(lateralVel, Math.max(180, speed + 160)) * (phase === "leave" ? 0.3 : 1);
       const sway = Math.sin(gait * Math.PI * 2);
-      const bodyX = w * 0.5 + wander * amp + sway * 2.4 * scale;
+      const bodyX = w * 0.5 + wander * amp + sway * 1.4 * scale;
       const ang = lean + facing + sway * 0.035;
 
       ctx.clearRect(0, 0, w, h);
@@ -229,34 +225,48 @@ export default function SpiderCrawl({ onDone }: Props) {
       // ── Legs
       LEGS.forEach((leg, li) => {
         ([-1, 1] as const).forEach((side) => {
+          const legIndex = li * 2 + (side === 1 ? 1 : 0);
+          const foot = feet[legIndex];
           const group = (li + (side === 1 ? 1 : 0)) % 2;
-          const p = (((gait + group * 0.5) % 1) + 1) % 1;
-          let fwd: number;
-          let lift = 0;
-          if (p < DUTY) {
-            // Planted: the foot slides back relative to the body at exactly the page's speed.
-            fwd = strideBody / 2 - strideBody * (p / DUTY);
-          } else {
-            const v = (p - DUTY) / (1 - DUTY);
-            fwd = -strideBody / 2 + strideBody * easeInOut(v);
-            lift = Math.sin(Math.PI * v);
-          }
-
+          const p = (gait + group * 0.5 + li * 0.045) % 1;
+          const swing = clamp((p - DUTY) / (1 - DUTY), 0, 1);
+          const lift = Math.sin(Math.PI * swing);
+          const fwd = p < DUTY ? strideBody * (0.5 - p / DUTY) : strideBody * (easeInOut(swing) - 0.5);
           const hipLocal = rot(side * leg.hip[0] * scale, leg.hip[1] * scale, ang);
-          const footLocal = rot((side * leg.rest[0] + side * lift * 7) * scale, (leg.rest[1] + fwd) * scale, ang);
+          const step = rot(side * (leg.rest[0] + lift * 4) * scale, (leg.rest[1] + fwd) * scale, ang);
+
+          if (phase === "crawl" && foot.planted) {
+            foot.y -= scrollPos - previousScroll;
+            // Keep the contact fixed to the page until the foot lifts into its next step.
+            const prior = easeInOut(foot.lastSwing);
+            const release = swing < foot.lastSwing ? 1 : (easeInOut(swing) - prior) / Math.max(1e-8, 1 - prior);
+            foot.x += (bodyX + step[0] - foot.x) * release;
+            foot.y += (bodyY + step[1] - foot.y) * release;
+          } else {
+            foot.x = bodyX + step[0];
+            foot.y = bodyY + step[1];
+          }
+          foot.planted = phase === "crawl";
+          foot.lastSwing = swing;
           const hx = bodyX + hipLocal[0];
           const hy = bodyY + hipLocal[1];
-          const fx = bodyX + footLocal[0];
-          const fy = bodyY + footLocal[1];
-
-          // The ankle sits a short tarsus length in from the tip, so the last segment angles down to the ground.
-          const inX = bodyX - fx;
-          const inY = bodyY - fy;
-          const inLen = Math.hypot(inX, inY) || 1;
-          const ax = fx + (inX / inLen) * TARSUS * scale;
-          const ay = fy + (inY / inLen) * TARSUS * scale;
-
-          const { knee, ankle } = solve(hx, hy, ax, ay, bodyX, bodyY, L1 * scale, L2 * scale);
+          const fx = foot.x;
+          const fy = foot.y;
+          const footAngle = Math.atan2(fy - bodyY, fx - bodyX);
+          const ax = fx - Math.cos(footAngle) * TARSUS * scale;
+          const ay = fy - Math.sin(footAngle) * TARSUS * scale;
+          const joint = solveLeg((ax - hx) / scale, (ay - hy) / scale, lift, side, li);
+          if (model) {
+            model.legs[legIndex](
+              hipLocal[0] / scale, hipLocal[1] / scale,
+              hipLocal[0] / scale + joint.x, hipLocal[1] / scale + joint.y, joint.z,
+              (ax - bodyX) / scale, (ay - bodyY) / scale,
+              (fx - bodyX) / scale, (fy - bodyY) / scale, lift
+            );
+            return;
+          }
+          const knee = [hx + joint.x * scale, hy + joint.y * scale];
+          const ankle = [ax, ay];
           stroke(hx, hy, knee[0], knee[1], 4.4 * scale, "#0d7a92");
           stroke(knee[0], knee[1], ankle[0], ankle[1], 3.1 * scale, "#18a8c2");
           stroke(ankle[0], ankle[1], fx, fy, 1.9 * scale, "#6fdcf0");
@@ -272,7 +282,13 @@ export default function SpiderCrawl({ onDone }: Props) {
         });
       });
 
-      // ── Body, with its head toward the direction of travel
+      previousScroll = scrollPos;
+      if (model) {
+        model.draw(ctx, bodyX, bodyY, ang, sway, scale);
+        return;
+      }
+
+      // Canvas fallback for devices without WebGL.
       ctx.save();
       ctx.translate(bodyX, bodyY);
       ctx.rotate(ang);
@@ -344,6 +360,7 @@ export default function SpiderCrawl({ onDone }: Props) {
 
     return () => {
       cancelAnimationFrame(raf);
+      model?.dispose();
       window.removeEventListener("resize", resize);
       events.forEach((ev) => window.removeEventListener(ev, interrupt));
       window.removeEventListener("keydown", onKey);

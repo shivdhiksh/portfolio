@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import HologramLayer from "@/components/ui/HologramLayer";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import ScrollProgress from "@/components/ui/ScrollProgress";
 import Navbar from "@/components/layout/Navbar";
@@ -23,6 +24,7 @@ export default function Home() {
     <>
       <LoadingScreen />
       <WorldCanvas />
+      <HologramLayer />
       <ScrollProgress />
       <Navbar />
       <ProgressRail />
