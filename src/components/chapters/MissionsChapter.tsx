@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { projects, type Project } from "@/data/projects";
 import { GithubIcon } from "@/components/ui/BrandIcons";
@@ -49,36 +49,50 @@ function Mission({ p, index, color }: { p: Project; index: number; color: string
 export default function MissionsChapter() {
   const [active, setActive] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
-  const start = useRef<{ x: number; y: number; pointer: number; vertical?: boolean } | null>(null);
+  const start = useRef<{
+    x: number; y: number; pointer: number;
+    width: number; height: number;
+    vertical?: boolean;
+  } | null>(null);
   const count = projects.length;
   const move = (step: number) => setActive((index) => (index + step + count) % count);
 
-  function setAxis(stage: HTMLDivElement, vertical: boolean) {
-    stage.toggleAttribute("data-vertical", vertical);
-    if (vertical) {
-      const face = stage.querySelector<HTMLElement>('[data-position="active"]')!;
-      // Match the vertical radius to the card height, including wrapped mobile text.
-      stage.style.setProperty("--vertical-radius", `${face.offsetHeight * 0.8}px`);
-    }
+  function sizeCube(stage: HTMLDivElement) {
+    const face = stage.querySelector<HTMLElement>('[data-position="active"]')!;
+    const width = face.offsetWidth;
+    const height = face.offsetHeight;
+    // The shared pivot is the apothem of the polygon of project faces.
+    const factor = 0.5 / Math.tan(TURN_DEGREES * Math.PI / 360);
+    stage.style.setProperty("--depth-x", `${width * factor}px`);
+    stage.style.setProperty("--depth-y", `${height * factor}px`);
+    return { width, height };
   }
+
+  useEffect(() => {
+    const stage = stageRef.current!;
+    const observer = new ResizeObserver(() => sizeCube(stage));
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
 
   function navigate(step: number, vertical = false) {
     const stage = stageRef.current;
     if (!stage || start.current) return;
-    if (stage.hasAttribute("data-vertical") !== vertical) {
-      // Position the adjacent faces on the chosen axis before starting the turn.
-      stage.dataset.dragging = "true";
-      setAxis(stage, vertical);
-      void stage.offsetWidth;
-      delete stage.dataset.dragging;
-    }
+    stage.dataset.dragging = "true";
+    sizeCube(stage);
+    stage.toggleAttribute("data-vertical", vertical);
+    void stage.offsetWidth;
+    delete stage.dataset.dragging;
     move(step);
   }
 
   function resetDrag(stage: HTMLDivElement) {
     start.current = null;
     delete stage.dataset.dragging;
-    stage.style.removeProperty("--drag-angle");
+    stage.style.removeProperty("--pitch");
+    stage.style.removeProperty("--yaw");
+    stage.style.removeProperty("--pullback");
+    stage.style.removeProperty("--zoom");
   }
 
   function drag(event: PointerEvent<HTMLDivElement>) {
@@ -86,24 +100,35 @@ export default function MissionsChapter() {
     if (origin?.pointer !== event.pointerId) return;
     const x = event.clientX - origin.x;
     const y = event.clientY - origin.y;
+    if (origin.vertical === undefined && Math.hypot(x, y) < 3) return;
     const stage = event.currentTarget;
-    if (origin.vertical === undefined) {
-      if (Math.max(Math.abs(x), Math.abs(y)) < 8) return;
+    stage.dataset.dragging = "true";
+
+    // Only the adjoining edge changes. Both rotations stay live throughout
+    // the grab, including reversals. A small dead band avoids edge chatter.
+    if (origin.vertical === undefined || Math.abs(y) > Math.abs(x) * 1.2 || Math.abs(x) > Math.abs(y) * 1.2) {
       origin.vertical = Math.abs(y) > Math.abs(x);
-      stage.dataset.dragging = "true";
-      setAxis(stage, origin.vertical);
     }
-    const fraction = origin.vertical ? y / stage.clientHeight : x / stage.clientWidth;
-    const angle = Math.max(-TURN_DEGREES, Math.min(TURN_DEGREES, fraction * 150));
-    stage.style.setProperty("--drag-angle", `${angle}deg`);
+    stage.toggleAttribute("data-vertical", origin.vertical);
+    const angle = (fraction: number) => Math.max(-TURN_DEGREES, Math.min(TURN_DEGREES, fraction * 76));
+    const pitch = angle(-y / origin.height);
+    const yaw = angle(x / origin.width);
+    const lift = Math.min(1, Math.hypot(pitch, yaw) / 30);
+    stage.style.setProperty("--zoom", String(1 - 0.12 * lift));
+    stage.style.setProperty("--pitch", `${pitch}deg`);
+    stage.style.setProperty("--yaw", `${yaw}deg`);
+    stage.style.setProperty("--pullback", `${-lift * 72}px`);
   }
 
   function finishSwipe(event: PointerEvent<HTMLDivElement>) {
     const origin = start.current;
     if (origin?.pointer !== event.pointerId) return;
-    const distance = origin.vertical ? event.clientY - origin.y : event.clientX - origin.x;
+    const x = event.clientX - origin.x;
+    const y = event.clientY - origin.y;
     resetDrag(event.currentTarget);
-    if (origin.vertical !== undefined && Math.abs(distance) > 45) move(distance < 0 ? 1 : -1);
+    if (origin.vertical !== undefined && Math.hypot(x, y) > 45) {
+      move((origin.vertical ? y : x) < 0 ? 1 : -1);
+    }
   }
 
   return (
@@ -130,7 +155,10 @@ export default function MissionsChapter() {
             ref={stageRef}
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0 || (event.target as HTMLElement).closest("a, button")) return;
-              start.current = { x: event.clientX, y: event.clientY, pointer: event.pointerId };
+              start.current = {
+                x: event.clientX, y: event.clientY, pointer: event.pointerId,
+                ...sizeCube(event.currentTarget),
+              };
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
             onPointerMove={drag}

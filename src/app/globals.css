@@ -1837,9 +1837,11 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
-  padding: 1rem clamp(2rem, 13vw, 11rem);
+  --depth-x: 80cqw;
+  --depth-y: 320px;
+  padding: clamp(1rem, 4vh, 2.7rem) clamp(2rem, 15vw, 14rem);
   overflow: clip;
-  perspective: 1100px;
+  perspective: max(1050px, 194cqw);
   transform-style: preserve-3d;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
@@ -1857,21 +1859,22 @@ body {
   min-width: 0;
   opacity: 0;
   pointer-events: none;
-  --roll-radius: 80cqw;
-  transform: translateZ(calc(-1 * var(--roll-radius)))
-    rotateY(calc(var(--turn) + var(--drag-angle, 0deg)))
-    translateZ(var(--roll-radius));
+  /* Tilt all faces together around a second pivot. This keeps the shared
+     edges joined even when a grab moves diagonally. */
+  transform: scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) translateZ(calc(var(--pullback, 0px) - var(--depth-y)))
+    rotateX(var(--pitch, 0deg)) translateZ(calc(var(--depth-y) - var(--depth-x)))
+    rotateY(calc(var(--turn) + var(--yaw, 0deg))) translateZ(var(--depth-x));
   backface-visibility: hidden;
-  transition: transform 520ms cubic-bezier(.22,.7,.25,1), opacity 260ms ease;
+  transition: transform 590ms cubic-bezier(.2,.72,.17,1), opacity 320ms ease, filter 380ms ease;
 }
 .project-stage[data-vertical] .project-slide {
-  --roll-radius: var(--vertical-radius);
-  transform: translateZ(calc(-1 * var(--roll-radius)))
-    rotateX(calc(-1 * (var(--turn) + var(--drag-angle, 0deg))))
-    translateZ(var(--roll-radius));
+  transform: scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) translateZ(calc(var(--pullback, 0px) - var(--depth-x)))
+    rotateY(var(--yaw, 0deg)) translateZ(calc(var(--depth-x) - var(--depth-y)))
+    rotateX(calc(var(--pitch, 0deg) - var(--turn))) translateZ(var(--depth-y));
 }
 .project-slide[data-position="near"] {
-  opacity: 0.74;
+  opacity: .9;
+  filter: brightness(.63);
 }
 .project-slide[data-position="active"] {
   touch-action: pinch-zoom;
@@ -1879,6 +1882,10 @@ body {
   pointer-events: auto;
 }
 .project-slide .mission {
+  background: linear-gradient(125deg, #0b2233 0%, #06101dfc 42%, #040b15 100%);
+  border-color: #317187;
+  box-shadow: inset 0 0 42px #1ad5fc09;
+  backdrop-filter: none;
   min-width: 0;
   overflow-wrap: anywhere;
   grid-template-columns: minmax(0, 1fr);
@@ -1904,7 +1911,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .project-stage[data-dragging] .project-slide,
   .project-slide {
-    --drag-angle: 0deg;
+    --pitch: 0deg;
+    --yaw: 0deg;
+    --pullback: 0px;
+    --zoom: 1;
     transition: none;
   }
 }
@@ -1988,4 +1998,132 @@ body {
     flex-direction: column;
     align-items: start;
   }
+}
+
+/* Leave the lower right corner clear for the last SPIDY scene. */
+:root {
+  --spidy-height: clamp(245px, 39svh, 360px);
+}
+#contact {
+  padding-bottom: calc(var(--spidy-height) - 76px);
+}
+.site-foot {
+  padding-right: calc(var(--spidy-height) * .6 + 20px);
+  padding-bottom: 3rem;
+}
+.spidy-finale {
+  position: fixed;
+  z-index: 1101;
+  bottom: 10px;
+  right: calc(12px - var(--spidy-height) * .102);
+  height: var(--spidy-height);
+  aspect-ratio: 1114 / 1411;
+  isolation: isolate;
+  pointer-events: none;
+}
+.spidy-avatar, .spidy-burst {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  width: 100%;
+}
+.spidy-burst {
+  height: 150%;
+  width: 210%;
+}
+.spidy-avatar {
+  opacity: 0;
+  filter: drop-shadow(1px 0px 1px #84edff85) drop-shadow(0 4px 8px #01030d);
+}
+.spidy-finale[data-phase="rest"]::before,
+.spidy-finale[data-phase="greeting"]::before,
+.spidy-finale[data-phase="wave"]::before {
+  content: "";
+  position: absolute;
+  bottom: 2.5%;
+  width: 52%;
+  height: 5%;
+  left: 24%;
+  border: 1px solid #31d3ee77;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #061322, #18cedf36);
+  box-shadow: 0 1px 12px #22d3ee44;
+}
+.spidy-return:active { cursor: grabbing; }
+.spidy-return {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  position: absolute;
+  inset: 6% 24% 4%;
+  z-index: 1;
+  pointer-events: auto;
+  border-radius: 32%;
+}
+.spidy-goodbye {
+  position: absolute;
+  top: 10%;
+  right: 79%;
+  width: 215px;
+  background: linear-gradient(125deg,#0a2333fa,#04101cf7);
+  border: 1px solid #33ddef82;
+  border-radius: 17px 17px 3px 17px;
+  box-shadow: 0 6px 28px #0008, inset 0 0 16px #22d3ee0a;
+  padding: .8rem 1rem;
+  font: 500 14px/1.5 var(--font-inter), sans-serif;
+  color: #eefaff;
+}
+.spidy-goodbye::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  bottom: 13px;
+  width: 14px;
+  height: 14px;
+  border: solid #33ddef82;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+  background: #05131f;
+}
+.spidy-goodbye strong {
+  display: block;
+  font: 700 11px var(--font-mono);
+  letter-spacing: .18em;
+  color: var(--cyan);
+  margin-bottom: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spidy-goodbye {
+    animation: spidy-speak .45s cubic-bezier(.2,1.45,.45,1) both;
+    transform-origin: bottom right;
+  }
+}
+@keyframes spidy-speak {
+  from { opacity: 0; transform: scale(.74) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 1000px) {
+  :root { --spidy-height: clamp(176px, 32svh, 255px); }
+  .site-foot { padding-top: 1.3rem; }
+  .site-foot-inner { gap: 6px 24px; }
+  .spidy-goodbye { top: 0; }
+}
+@media (max-width: 720px) {
+  :root { --spidy-height: min(54vw, 245px); }
+  .site-foot { padding-right: calc(var(--spidy-height) * .57 + 12px); }
+  .site-foot-inner { flex-direction: column; align-items: flex-start; }
+  .spidy-goodbye {
+    width: min(210px, 51vw);
+    font-size: 12px;
+    padding: .62rem .8rem;
+    top: auto;
+    bottom: calc(100% + 7px);
+    right: 55%;
+  }
+  .spidy-goodbye::after {
+    bottom: -8px;
+    right: 17px;
+    transform: rotate(135deg);
+  }
+  #contact { padding-bottom: max(9rem, calc(var(--spidy-height) - 3rem)); }
 }

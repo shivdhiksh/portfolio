@@ -11,6 +11,7 @@ import {
   useVelocity,
 } from "framer-motion";
 import { ChevronDown, ChevronUp, Zap } from "lucide-react";
+import SpidyFinale from "./SpidyFinale";
 import SpiderCrawl from "@/components/ui/SpiderCrawl";
 import { SECTIONS } from "@/lib/sections";
 import { goToChapter } from "@/lib/nav";
@@ -83,6 +84,8 @@ export default function SpidyAssistant() {
   });
   const [bubble, setBubble] = useState(false);
   // Auto-pilot tour: a spider crawls onto the screen while the page scrolls itself to the bottom.
+  const launcher = useRef<HTMLButtonElement>(null);
+  const [transformed, setTransformed] = useState(false);
   const [crawling, setCrawling] = useState(false);
   const [reduceMotion] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -127,7 +130,7 @@ export default function SpidyAssistant() {
     return () => clearTimeout(t);
   }, [bubble, screen, index]);
 
-  const open = !crawling && (screen === "on" || (screen === "auto" && bubble));
+  const open = !transformed && !crawling && (screen === "on" || (screen === "auto" && bubble));
 
   const startCrawl = () => {
     if (reduceMotion || crawling) return;
@@ -256,13 +259,16 @@ export default function SpidyAssistant() {
 
   return (
     <>
+      {ready && !crawling && (
+        <SpidyFinale launcher={launcher} onTransform={setTransformed} muted={screenOff} />
+      )}
       {crawling && <SpiderCrawl onDone={() => setCrawling(false)} />}
 
       {/* The tether Spidy hangs from; it sways as he swings */}
       <motion.div
         aria-hidden
         initial={{ opacity: 0 }}
-        animate={{ opacity: ready ? 1 : 0 }}
+        animate={{ opacity: ready && !transformed ? 1 : 0 }}
         style={{
           position: "fixed",
           right: "calc(40px - 0.75px)",
@@ -281,7 +287,7 @@ export default function SpidyAssistant() {
 
       <motion.div
         initial={{ opacity: 0, scale: 0.6 }}
-        animate={{ opacity: ready ? 1 : 0, scale: ready ? 1 : 0.6 }}
+        animate={{ opacity: ready && !transformed ? 1 : 0, scale: transformed ? 0 : ready ? 1 : 0.6 }}
         transition={{ type: "spring", stiffness: 160, damping: 14 }}
         style={{
           position: "fixed",
@@ -292,7 +298,7 @@ export default function SpidyAssistant() {
           zIndex: 1100,
           x: sx,
           y: orbY,
-          pointerEvents: ready ? "auto" : "none",
+          pointerEvents: ready && !transformed ? "auto" : "none",
         }}
       >
         <AnimatePresence>
@@ -394,6 +400,8 @@ export default function SpidyAssistant() {
 
         {open && <span className="holo-beam" aria-hidden style={{ bottom: ORB - 4 }} />}
         <motion.button
+          ref={launcher}
+          tabIndex={transformed ? -1 : 0}
           onClick={toggleScreen}
           aria-label={screenOff ? "Turn Spidy's screen on" : "Turn Spidy's screen off"}
           aria-pressed={!screenOff}
