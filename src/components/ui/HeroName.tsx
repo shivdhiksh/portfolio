@@ -51,12 +51,12 @@ function Word({ word, accent = false }: { word: string; accent?: boolean }) {
   );
 }
 
-function sample(path: SVGPathElement, ctx: CanvasRenderingContext2D) {
+function sample(path: SVGPathElement, ctx: CanvasRenderingContext2D, mobile: boolean) {
   const matrix = path.getScreenCTM();
   if (!matrix) return [];
   const shape = new Path2D(path.getAttribute("d")!);
   const points = [];
-  const spacing = Math.max(3, 1.95 / matrix.a);
+  const spacing = Math.max(3, (mobile ? 2.45 : 1.95) / matrix.a);
   for (let y = spacing / 2; y < 100; y += spacing) {
     if (y >= 24 && y < 28) continue;
     for (let x = spacing / 2; x < Number(path.dataset.width); x += spacing) {
@@ -69,7 +69,7 @@ function sample(path: SVGPathElement, ctx: CanvasRenderingContext2D) {
         dy: Math.random() * innerHeight - py,
         delay: Math.random() * 260,
         arc: Math.random() * 0.6 - 0.3,
-        size: 1 + Math.random() * 1.35,
+        size: (mobile ? 1.85 : 1) + Math.random() * 1.35,
       });
     }
   }
@@ -89,30 +89,47 @@ export default function HeroName({ entered }: { entered: boolean }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const box = root.getBoundingClientRect();
-    canvas.style.left = -box.left + "px";
-    canvas.style.top = -box.top + "px";
-    canvas.width = innerWidth;
-    canvas.height = innerHeight;
-    const letters = Array.from(root.querySelectorAll("path"), (path) => ({
-      path, points: sample(path, ctx),
-      accent: path.ownerSVGElement?.dataset.accent === "true",
-    }));
+    const paths = Array.from(root.querySelectorAll("path"));
+    const mobile = matchMedia("(max-width: 680px)");
+    const layout = () => {
+      const box = root.getBoundingClientRect();
+      const ratio = mobile.matches ? Math.min(devicePixelRatio, 2) : 1;
+      canvas.style.left = -box.left + "px";
+      canvas.style.top = -box.top + "px";
+      canvas.style.width = innerWidth + "px";
+      canvas.style.height = innerHeight + "px";
+      canvas.width = Math.round(innerWidth * ratio);
+      canvas.height = Math.round(innerHeight * ratio);
+      const letters = paths.map(path => ({
+        path, points: sample(path, ctx, mobile.matches),
+        accent: path.ownerSVGElement?.dataset.accent === "true",
+      }));
+      ctx.scale(ratio, ratio);
+      return letters;
+    };
+    let letters = layout();
+    // Mobile browser chrome changes viewport height during the intro.
+    // Keep the timeline alive and only resample when the lettering reflows.
+    const observer = new ResizeObserver(() => { letters = layout(); });
+    observer.observe(root);
     let frame = 0;
     const finish = () => {
       cancelAnimationFrame(frame);
       for (const { path } of letters) path.style.removeProperty("opacity");
       canvas.width = canvas.height = 0;
-      window.removeEventListener("resize", finish);
+      canvas.style.removeProperty("width");
+      canvas.style.removeProperty("height");
+      observer.disconnect();
       reduced.removeEventListener("change", finish);
     };
 
-    const start = performance.now();
+    let start = 0;
     const draw = (now: number) => {
+      if (!start && (!mobile.matches || !document.querySelector(".loading-screen"))) start = now;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       let pending = false;
       letters.forEach(({ path, points, accent }, i) => {
-        const age = now - start - i * 185;
+        const age = start ? now - start - i * 185 : -1;
         const ink = clamp((age - 890) / 330);
         path.style.opacity = String(ink);
         if (ink === 1) return;
@@ -125,16 +142,22 @@ export default function HeroName({ entered }: { entered: boolean }) {
           const drift = (1 - t) ** 3;
           const arc = Math.sin(Math.PI * t) * (1 - t) * p.arc;
           ctx.globalAlpha = clamp(t * 1.6) * (1 - ink);
-          ctx.fillRect(p.x + drift * p.dx - arc * p.dy - p.size / 2,
-            p.y + drift * p.dy + arc * p.dx - p.size / 2, p.size, p.size);
+          const x = p.x + drift * p.dx - arc * p.dy;
+          const y = p.y + drift * p.dy + arc * p.dx;
+          if (mobile.matches) {
+            ctx.beginPath();
+            ctx.arc(x, y, p.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(x - p.size / 2, y - p.size / 2, p.size, p.size);
+          }
         }
       });
       if (pending) frame = requestAnimationFrame(draw);
       else finish();
     };
-    window.addEventListener("resize", finish);
     reduced.addEventListener("change", finish);
-    draw(start);
+    draw(performance.now());
     return finish;
   }, [entered]);
 
