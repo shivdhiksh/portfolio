@@ -51,6 +51,7 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
   const [greeting, setGreeting] = useState(false);
   const dismissed = useRef(false);
   const orbit = useRef(0);
+  const scrollTurn = useRef(0);
   const grab = useRef<{ x: number; angle: number; moved: boolean } | null>(null);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
       const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
       // Separate enter/exit distances keep the finale stable during scroll bounce.
       const threshold = Math.min(144, innerHeight * 0.16);
+      scrollTurn.current = smooth(remaining / threshold);
       if (remaining > threshold + 48) {
         dismissed.current = false;
         setVisible(false);
@@ -86,7 +88,9 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
     const orb = launcher.current;
     if (!visible || !host || !image || !canvas || !orb) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const box = image.getBoundingClientRect();
+    let box = image.getBoundingClientRect();
+    const phone = matchMedia('(max-width: 720px), (pointer: coarse)');
+    let skipBurst = false;
     const h = box.height;
     const ctx = canvas.getContext("2d");
     let rig: ReturnType<typeof createSpidyRig> = null;
@@ -150,11 +154,14 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
       orbit.current = 0;
       grab.current = null;
       const dots = portraitDots(rig?.canvas ?? image, h);
-      let angle = 0;
+      let angle = 0, turn = 0;
       let start: number | undefined;
       let lastRender = -1;
       const tick = (now: number) => {
         start ??= now;
+        // Browser toolbars resize the viewport during a swipe. Finish the
+        // particle pass without disposing the live model or restarting it.
+        if (skipBurst && now - start < 2180) start = now - 2180;
         const t = (now - start) / 1000;
         if (t < 2.18) {
           ctx.clearRect(0, 0, area.width, area.height);
@@ -188,6 +195,7 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
           if (host.dataset.phase === "burst") {
             rig.canvas.style.opacity = "1";
             host.dataset.phase = "wave";
+            if (phone.matches) setGreeting(true);
             canvas.width = canvas.height = 0;
             window.addEventListener("pointermove", track, { passive: true });
           }
@@ -203,7 +211,8 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
             lookX += (targetX - lookX) * follow;
             lookY += (targetY - lookY) * follow;
             angle += (orbit.current - angle) * (1 - Math.exp(-dt * 21));
-            const wall = rig.render(wave, lookX, lookY, angle);
+            turn += ((phone.matches ? scrollTurn.current : 0) - turn) * follow;
+            const wall = rig.render(wave, lookX, lookY, angle, turn);
             host.style.setProperty("--wall", String(wall));
             lastRender = t;
           }
@@ -217,7 +226,8 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
     }
 
     const resized = () => {
-      if (host.dataset.phase === "burst") finish();
+      box = image.getBoundingClientRect();
+      if (host.dataset.phase === "burst") skipBurst = true;
     };
     const timer = window.setTimeout(play, 0);
     window.addEventListener("resize", resized);
@@ -241,10 +251,10 @@ export default function SpidyFinale({ launcher, crawler, onTransform, muted }: P
         className="spidy-avatar" alt="" onLoad={() => setLoaded(true)} />
       {greeting && (
         <>
-          {!muted && <div className="spidy-goodbye" role="status">
+          <div className="spidy-goodbye" data-muted={muted || undefined} role="status">
             <strong>SPIDY</strong>
             You found my hideout! Got an idea for Shiva? Say hi.
-          </div>}
+          </div>
           <button className="spidy-return" aria-label="Bring back the SPIDY assistant controls"
             title="Drag to turn SPIDY or tap for controls"
             onPointerDown={(event) => {

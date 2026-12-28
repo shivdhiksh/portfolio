@@ -537,20 +537,22 @@ export function createSpidyRig(reference: HTMLImageElement) {
   camera.updateMatrixWorld();
   bindHair(camera);
 
-  function render(time: number, lookX = 0, lookY = 0, orbit = 0) {
+  function render(time: number, lookX = 0, lookY = 0, orbit = 0, scrollTurn = 0) {
     const ease = (n: number) => THREE.MathUtils.smootherstep(n, 0, 1);
     // Start in the wall pose, step out to greet, then ease back to rest.
     const unfold = ease((time - 1.22) / 1.04);
     const rest = ease((time - 4.48) / 1.18);
-    const lean = 1 - unfold + rest;
-    const fold = 1 - ease((time - 1.17) / .86) + ease((time - 4.68) / .96);
+    // On touch screens, scrolling up brings the resting pet off the wall.
+    const stand = scrollTurn * rest;
+    const lean = 1 - unfold + rest - stand;
+    const fold = 1 - ease((time - 1.17) / .86) + ease((time - 4.68) / .96) * (1 - scrollTurn);
     const raised = ease((time - 2.04) / .69) * (1 - ease((time - 3.95) / .62));
     const wave = sin((time - 2.62) * 10.4) * raised;
     const breath = sin(time * 2.3);
     const stride = sin(PI * lean);
     const shift = -6 + 9 * raised;
     const down = 5 + 5 * lean + 16 * stride + 2 * breath;
-    root.rotation.y = orbit + .1 - 1.57 * lean;
+    root.rotation.y = orbit + .1 - 1.57 * lean + stand * (.24 + .095 * sin(time * 1.4));
     root.position.y = 13;
     torso.position.set(shift, 850 + down, 0);
     torso.rotation.set(.245*lean + .012*breath, -.11*raised, .035 + .06*lean);

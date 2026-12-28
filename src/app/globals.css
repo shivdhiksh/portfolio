@@ -2106,6 +2106,9 @@ body {
   pointer-events: auto;
   border-radius: 32%;
 }
+@media (min-width: 721px) and (pointer: fine) {
+  .spidy-goodbye[data-muted] { display: none; }
+}
 .spidy-goodbye {
   position: absolute;
   top: 10%;
@@ -2155,16 +2158,17 @@ body {
   .spidy-goodbye { top: 0; }
 }
 @media (max-width: 720px) {
-  :root { --spidy-height: min(54vw, 245px); }
+  :root { --spidy-height: min(59vw, 255px, 49svh); }
+  .spidy-finale { bottom: max(14px, env(safe-area-inset-bottom)); }
   .site-foot { padding-right: calc(var(--spidy-height) * .57 + 12px); }
   .site-foot-inner { flex-direction: column; align-items: flex-start; }
   .spidy-goodbye {
-    width: min(210px, 51vw);
-    font-size: 12px;
+    width: min(230px, 57vw);
+    font-size: 13px;
     padding: .62rem .8rem;
     top: auto;
     bottom: calc(100% + 7px);
-    right: 55%;
+    right: 49%;
   }
   .spidy-goodbye::after {
     bottom: -8px;
