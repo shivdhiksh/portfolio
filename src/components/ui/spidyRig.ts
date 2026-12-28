@@ -73,6 +73,55 @@ function web(parent: THREE.Group, material: THREE.Material, shape: ReturnType<ty
     shape(turn * i / (spokes * 4), v + 0.018 * sin(i * PI / 4) ** 2, 0.7))));
 }
 
+// One mirrored pattern for both legs. The UVs stay attached to the
+// skin as the hips turn and the knees bend. V=0 is the waist.
+function suitPanels() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#343137";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // A softer inset follows the front of each thigh down to the boot.
+  const inset = new Path2D("M211 26 C128 69 109 124 119 194 S166 297 139 393 L251 420 L275 0 Z");
+  ctx.fillStyle = "#2b2931";
+  ctx.fill(inset);
+  ctx.strokeStyle = "#211f26";
+  ctx.lineWidth = 3;
+  ctx.stroke(inset);
+
+  // Curved outer panels with a fine raised edge.
+  const panel = new Path2D("M230 0 C224 65 160 71 164 154 S227 277 204 428 L316 428 C285 269 371 198 341 115 Q312 50 302 0 Z");
+  ctx.fillStyle = "#24232b";
+  ctx.fill(panel);
+  ctx.strokeStyle = "#19191f";
+  ctx.lineWidth = 6;
+  ctx.stroke(panel);
+  ctx.strokeStyle = "#49454f";
+  ctx.lineWidth = 1.5;
+  ctx.stroke(panel);
+
+  // Narrow red inserts carry the shoulder accents down the side seams.
+  ctx.fillStyle = "#a71925";
+  ctx.fill(new Path2D("M236 9 L261 9 C245 88 180 95 196 211 C159 100 223 80 236 9 Z"));
+
+  // The waist yoke dips gently at the center and wraps around the hips.
+  const yoke = new Path2D("M0 0 H512 V32 H427 C363 32 325 8 256 8 C184 8 128 47 85 47 H0 Z");
+  ctx.fillStyle = "#29272f";
+  ctx.fill(yoke);
+  ctx.strokeStyle = "#18171e";
+  ctx.lineWidth = 5;
+  ctx.stroke(yoke);
+  ctx.strokeStyle = "#514c55";
+  ctx.lineWidth = 1.5;
+  ctx.stroke(yoke);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.flipY = false;
+  return texture;
+}
+
 function hairStyle(head: THREE.Group, reference: HTMLImageElement) {
   // Fine highlights follow each curved lock around the entire head.
   const shades = new Uint8Array(256 * 4);
@@ -129,7 +178,8 @@ function hairStyle(head: THREE.Group, reference: HTMLImageElement) {
   surface(head, chestnut[3], 64, 30, (u,v) => {
     const a = (u - 0.5) * turn;
     const arc = v * (0.92 + 1.51 * THREE.MathUtils.smoothstep(Math.abs(a), 0.3, 1.95));
-    return [244 * sin(a) * sin(arc), -180 - 278 * cos(arc), 228 * cos(a) * sin(arc) - 16];
+    const taper = sin(arc) * (1 - .22 * THREE.MathUtils.smoothstep(arc, 1.45, 2.25));
+    return [244 * sin(a) * taper, -180 - 278 * cos(arc), 228 * cos(a) * taper - 16];
   });
 
   function lock(parent: THREE.Group, path: Point[], width: number, tone: number, axis: Point) {
@@ -150,18 +200,26 @@ function hairStyle(head: THREE.Group, reference: HTMLImageElement) {
       return [p.x, p.y, p.z];
     });
   }
-  for (let i = 0; i <= 16; i++) {
-    const a = 1.365 + i * (turn - 2.73) / 16;
-    const offset = i * 0.71;
+  // Sweep the back locks over the crown, then let the lengths curl
+  // independently. Keep a darker inner layer between the tapered ends.
+  for (let i = 0; i <= 20; i++) {
+    const a = 1.365 + i * (turn - 2.73) / 20;
+    const phase = i * 2.4;
     const path: Point[] = [];
-    for (let j = 0; j < 12; j++) {
-      const t = j / 11;
-      const radius = 236 * sin(Math.min(1, t * 2.8) * PI / 2) + 15 * sin(15 * t + offset * 0.53);
-      const b = a + 0.125 * sin(t * 15 + offset * .29);
-      path.push([radius * sin(b) * (1 + 0.056 * sin(t * PI)), -241 + (614 + 27 * sin(offset)) * t,
-        radius * cos(b) + 30 - t * 18]);
+    const outer = i % 2 === 0;
+    const length = 372 + 38 * cos(a - PI) + 29 * sin(phase) - (outer ? 0 : 24);
+    for (let j = 0; j <= 22; j++) {
+      const t = j / 22;
+      const arc = Math.min(1, t / .42) * PI / 2;
+      const fall = Math.max(0, (t - .42) / .58);
+      const ripple = sin(10 * fall + phase);
+      const radius = (231 + (outer ? 4 : -10) + 9 * sin(phase) +
+        fall * (15 * ripple - 29 * fall)) * sin(arc);
+      const b = a + .22 * (1 - t) + .08 * sin(t * 12 + i * .56) + .12 * fall * ripple;
+      path.push([radius * sin(b), -279 * cos(arc) + length * fall,
+        radius * cos(b) + 46 - 38 * t]);
     }
-    lock(locks, path, 64, i % 4, [sin(a), 0, cos(a)]);
+    lock(locks, path, outer ? 51 : 61, i % 4, [sin(a), 0, cos(a)]);
   }
   for (const side of [-1, 1]) {
     const curl: Point[] = [[80,-372,83],[176,-309,84],[212,-193,82],[204,-93,71],
@@ -266,14 +324,15 @@ export function createSpidyRig(reference: HTMLImageElement) {
       });
     }
   }
-  const trunk = solid(torso, suit, [
-    [-278,46,47],[-248,111,67],[-203,129,97,9],[-161,118,95,9],[-105,78,61],
-    [-69,73,57],[-12,110,86,-9],[31,124,100,-14],[68,93,73,-12],[85,3,4],
+  const trunk = profile([
+    [-278,46,47],[-250,101,66],[-207,118,93,7],[-167,110,91,6],[-110,83,63],
+    [-75,76,58],[-28,111,81,-6],[20,132,93,-12],[63,121,83,-8],[100,87,60,-6],
   ]);
+  surface(torso, suit, 48, 28, (u,v) => trunk((u - .5)*turn, v * 5/9));
   const piping = fabric(0x211d22);
   for (const side of [-1,1]) {
     thread(torso, piping, Array.from({length: 15},(_, i) => trunk(
-      side * i * 0.095, 0.59 - 0.074 * i/14, 0.8)), 1.15);
+      side * i * 0.095, 0.555 - 0.066 * i/14, 0.8)), 1.15);
     surface(torso, red, 12, 12, (u,v) => trunk(side*(0.65 + 1.31*u + 0.43*v - 0.125*sin(PI*v)),
       0.065 + v * (0.327 - 0.079*u), 1.5));
     for (let i=0;i<4;i++) {
@@ -295,15 +354,58 @@ export function createSpidyRig(reference: HTMLImageElement) {
   surface(torso, red, 12, 26, (u,v) => trunk(
     (2*u-1) * (0.115 + 0.027*cos(v * turn)) * Math.pow(sin(v*PI),0.62), 0.175 + 0.185*v, 5));
 
+  const panels = suitPanels();
+  const leggings = fabric(0xffffff, 10, 0x0b0a0c);
+  leggings.map = panels;
   const temp = new THREE.Vector3();
   const pole = new THREE.Vector3();
   function leg(side: number) {
     const thigh = joint(root, 0,0);
     const calf = joint(root, 0,0);
     const foot = joint(root, 0,0);
-    solid(thigh, suit, [[-49,1,1],[-20,57,65,-9],[24,68,77,-7],[87,61,64],
-      [168,47,49],[195,45,45],[227,1,1]]);
-    solid(calf, suit, [[-38,1,1],[-10,44,45],[20,46,46],[109,38,37],[144,1,1]]);
+    // Skin each half of the hip to the corresponding thigh. The two
+    // centerlines meet at the waist, then separate below the hip crease.
+    const pant = profile([[15,64,74,-7],[58,65,73,-4],[114,56,61],
+      [161,47,50],[190,45,46],[206,38,38],[224,1,1]]);
+    const bindings: { hip: THREE.Vector3; leg: THREE.Vector3; weight: number }[] = [];
+    const geometry = surface(root, leggings, 36, 24, (u,v) => {
+      const a = (u - 0.25) * turn;
+      const arc = THREE.MathUtils.clamp((u - 1/6) * 1.5, 0, 1);
+      const h = Math.min(1, v * 2);
+      const hip = new THREE.Vector3(...trunk(side * PI * arc, (5 + 4*h)/9));
+      if (u < 1/6 || u > 5/6) hip.z *= Math.min(u, 1-u) * 6;
+      const leg = new THREE.Vector3(...pant(side * a, Math.max(0, (v - .25) / .75)));
+      const weight = THREE.MathUtils.smootherstep(h, 0.38, 1);
+      bindings.push({ hip, leg, weight });
+      return hip.toArray();
+    }).geometry;
+    const vertex = new THREE.Vector3(), target = new THREE.Vector3();
+    function skin() {
+      const positions = geometry.getAttribute("position");
+      bindings.forEach(({ hip, leg, weight }, i) => {
+        vertex.copy(hip).applyQuaternion(torso.quaternion).add(torso.position);
+        target.copy(leg).applyQuaternion(thigh.quaternion).add(thigh.position);
+        vertex.lerp(target, weight);
+        positions.setXYZ(i, vertex.x, vertex.y, vertex.z);
+      });
+      positions.needsUpdate = true;
+      geometry.computeVertexNormals();
+      // The interior triangles between the legs must not darken the
+      // center of the suit where the two halves still share a seam.
+      const normals = geometry.getAttribute("normal");
+      for (let row = 0; row < 10; row++) {
+        const blend = 1 - THREE.MathUtils.smoothstep(row, 5, 10);
+        for (const col of [6, 30]) {
+          const i = row * 37 + col;
+          vertex.fromBufferAttribute(normals, i);
+          target.fromBufferAttribute(normals, i + (col === 6 ? 1 : -1));
+          target.x = 0;
+          vertex.lerp(target, blend).normalize();
+          normals.setXYZ(i, vertex.x, vertex.y, vertex.z);
+        }
+      }
+    }
+    solid(calf, suit, [[-38,1,1],[-10,42,42],[20,45,46],[109,38,37],[144,1,1]]);
     const boot = solid(calf, red, [[29,46,47],[32,54,53],[49,53,52],[103,45,44],[143,40,41],[164,35,36]]);
     web(calf, seam, boot, 10, [0.25,0.54,0.8]);
     // Rounded heel, rising instep and a toe box that flattens over the sole.
@@ -331,101 +433,142 @@ export function createSpidyRig(reference: HTMLImageElement) {
       const [x,y,z] = rubber(a,v);
       return [x*(1 + 0.032*sin(2*a)**2), y - 5 * cos(a)**2, z];
     });
-    return (shift: number, drop: number, step: number, lift: number) => {
+    return (shift: number, drop: number, step: number, lift: number, lean: number) => {
       thigh.position.set(shift + side * 64, 869 + drop, 0);
-      foot.position.set(side * 143 + step, 1213 - lift, -side - 54 + lift * 0.7);
-      foot.rotation.set(lift * 0.005, 0.062 + side * 0.035, 0);
+      foot.position.set(side * 132 + step, 1213 - lift, side * 12 - 30 + lift * 0.7);
+      foot.rotation.set(lift * 0.005, 0.046 + side * 0.156, 0);
+      if (side > 0) {
+        // Turn the sole towards the wall as the knee folds forward.
+        foot.position.lerp(target.set(81, 1022, -41), lean);
+        foot.rotation.set(-PI/2 * lean, .20 * (1 - lean), 0, "YXZ");
+      } else {
+        foot.position.lerp(target.set(-71, 1213, -23), lean);
+      }
       const length = temp.subVectors(foot.position, thigh.position).length();
       temp.normalize();
       const along = (length * length + 189 ** 2 - 156 ** 2) / (2 * length);
       const bend = Math.sqrt(Math.max(0, 189 ** 2 - along ** 2));
-      pole.set(side * 0.49, 0, 1);
+      pole.set(side * (0.49 + (side > 0 ? -.45 : 3) * lean), 0, 1);
       pole.addScaledVector(temp, -pole.dot(temp)).normalize();
       calf.position.copy(thigh.position).addScaledVector(temp, along).addScaledVector(pole, bend);
       thigh.quaternion.setFromUnitVectors(Y, temp.subVectors(calf.position, thigh.position).normalize());
+      skin();
       calf.quaternion.setFromUnitVectors(Y, temp.subVectors(foot.position, calf.position).normalize());
     };
   }
   const leftLeg = leg(-1), rightLeg = leg(1);
 
   function arm(side: number) {
-    const shoulder = joint(torso, side * 119, -209, 13);
-    solid(shoulder, suit, [[-41,1,1],[-25,37,38],[13,45,46],[85,35,36],[151,32,31],[170,1,1]]);
+    const shoulder = joint(torso, side * 116, -207, 10);
+    solid(shoulder, suit, [[-41,1,1],[-25,34,36],[13,42,43],[85,34,35],[151,30,30],[170,1,1]]);
     const elbow = joint(shoulder, 0, 132);
     oval(elbow, suit, 0, -3, 0, 32, 35, 32);
     solid(elbow, suit, [[-30,1,1],[-7,32,32],[34,37,36],[85,32,32],[98,1,1]]);
     const glove = solid(elbow, red, [[50,35,35],[54,38,39],[85,35,35],[118,29,30],[136,31,29],[148,24,23]]);
     web(elbow,seam,glove,8,[0.22,0.51,0.74]);
     const wrist = joint(elbow, 0, 122);
-    const hand = solid(wrist, red, [[-15,23,21],[-1,30,29],[24,41,34],[48,44,32],[65,33,24],[70,1,1]]);
-    web(wrist,seam,hand,9,[0.31,0.59]);
-    const fingers = [-1.5,-0.5,0.5,1.5].map((n) => {
-      const finger = joint(wrist, n * 20, 47);
-      const length = 33 - 4 * Math.abs(n) - 2 * n;
-      oval(finger, red, 0, length * 0.46, 0, 14, length*0.77, 16);
-      oval(finger, seam, 0, length, 0, 10, 2, 11);
-      const tip = joint(finger,0,length);
-      oval(tip, red, 0, length*0.43,0, 12,length*0.85,15);
-      return { finger, tip };
+    // Local +Z is the back of the glove. Fingers close towards the palm
+    // (-Z), and the thumb is on the radial side of each mirrored hand.
+    const hand = solid(wrist, red, [[-15,23,21],[0,30,27],[24,40,25],[47,42,20],[58,35,16],[62,1,1]]);
+    web(wrist,seam,hand,9,[0.31,0.64]);
+    const fingers = [54,62,57,44].map((length, i) => {
+      const n = side * (i - 1.5);
+      const base = joint(wrist, n * 19, 47 - (i === 3 ? 6 : 0));
+      const mid = joint(base, 0, length * .44);
+      const tip = joint(mid, 0, length * .32);
+      const r = i === 3 ? 9 : 10;
+      oval(base, red, 0, length*.22, 0, r, length*.22 + 7, r+1);
+      oval(mid, red, 0, length*.16, 0, r*.94, length*.16 + 6, r);
+      oval(tip, red, 0, length*.12, 0, r*.86, length*.12 + 6, r*.92);
+      oval(mid, seam, 0, 1, 0, r*.98, 1.6, r*1.04);
+      return { base, mid, tip, n };
     });
-    const thumb = oval(wrist, red, -side*39, 33, 19, 19, 32, 21);
-    return { shoulder, elbow, wrist, flex(open: number, time: number) {
-      thumb.rotation.z = side * (0.22 + open * 0.61);
-      fingers.forEach(({finger,tip},i) => {
-        finger.rotation.z = (1.5-i) * 0.195 * open;
-        finger.rotation.x = (1-open)*1.1 + 0.1*sin(time*10-i*0.35)*open;
-        tip.rotation.x = 1.41 - 1.32 * open;
+    const thumb = joint(wrist, -side*28, 18, -9);
+    const thumbTip = joint(thumb, 0, 28);
+    oval(thumb, red, 0, 13, 0, 15, 23, 15);
+    oval(thumbTip, red, 0, 11, 0, 12, 20, 12);
+
+    // Orient the entire forearm in torso space. Keep the wrist aligned
+    // with it and let the hand bend a little during the wave.
+    const axis = new THREE.Vector3(), across = new THREE.Vector3(), back = new THREE.Vector3();
+    const basis = new THREE.Matrix4();
+    const orientation = new THREE.Quaternion(), inverse = new THREE.Quaternion();
+    const foldedArm = new THREE.Quaternion().setFromUnitVectors(Y,
+      new THREE.Vector3(-side*.18, side > 0 ? .35 : .75, 1).normalize());
+    function aim(x: number, y: number, z: number, palmOut: boolean) {
+      axis.set(x,y,z).normalize();
+      back.set(0,0,palmOut ? -1 : 1);
+      across.crossVectors(axis, back).normalize();
+      back.crossVectors(across, axis);
+      orientation.setFromRotationMatrix(basis.makeBasis(across,axis,back));
+      orientation.premultiply(inverse.copy(shoulder.quaternion).invert());
+    }
+    return { shoulder, elbow, wrist, pose(fold: number, raised: number, wave: number, time: number) {
+      shoulder.quaternion.slerp(foldedArm, fold);
+      elbow.rotateY(side * 1.1);
+      if (raised > 0) {
+        aim(.44 + .18*wave, -1, .19, true);
+        elbow.quaternion.slerp(orientation, raised);
+      }
+      aim(-side, -.17, side > 0 ? .12 : .18, false);
+      elbow.quaternion.slerp(orientation, fold);
+      wrist.rotation.set(.08 - fold*.26, 0, -.07*side + raised*(.1 + .26*wave));
+      const curl = 1 - raised - .52*fold;
+      thumb.rotation.set(-.95 + .8*raised, 0, side*(.26 + .68*raised));
+      thumbTip.rotation.z = -side * (1.2*curl + .16);
+      fingers.forEach(({base,mid,tip,n},i) => {
+        base.rotation.z = -n * (.04 + .16*raised);
+        base.rotation.x = -.96*curl - .05 + .06*sin(time*10-i*.35)*raised;
+        mid.rotation.x = -1.48*curl - .06;
+        tip.rotation.x = -.97*curl - .05;
       });
     }};
   }
   const left = arm(-1), right = arm(1);
 
-  let bound = false;
+  // Project the supplied highlights from the reference angle once,
+  // before the animation turns the character towards the wall.
+  root.rotation.y = .662;
+  root.position.y = 13;
+  torso.position.set(-14,854,0);
+  torso.rotation.z = .043;
+  head.rotation.set(.044,.047,.038);
+  scene.updateMatrixWorld(true);
+  camera.updateMatrixWorld();
+  bindHair(camera);
+
   function render(time: number, lookX = 0, lookY = 0, orbit = 0) {
     const ease = (n: number) => THREE.MathUtils.smootherstep(n, 0, 1);
-    const t = Math.max(0, time - 1.18);
-    const spin = ease(time / 1.42);
-    const jump = sin(PI * spin);
-    const step = ease((t - 0.22) / 0.62);
-    const rise = sin(step * PI);
-    const settle = ease((t - 2.74) / 1.08);
-    const raised = ease((t - 0.63) / 0.67) * (1 - ease((t - 2.43) / 0.77));
-    const wave = sin((t - 1.09) * 10.4) * raised;
-    const nod = sin((t - 0.81) * 6) * raised;
-    const breath = sin(t * 2.3);
-    const dip = 34 * Math.exp(-(((t - 0.24) / 0.145) ** 2)) + 13 * Math.exp(-(((t - 0.86) / 0.15) ** 2));
-    const shift = -27 * rise + 8 * raised + 17 * settle + 4 * sin(t * 1.5);
-    const down = 4 + dip + 7 * settle + 2 * breath;
-    root.rotation.y = orbit + 0.662 + turn * spin - 0.48 * raised + 0.02 * settle +
-      settle * (0.31 * lookX + 0.19 * sin(t * 0.84));
-    root.position.y = 13 + jump * 55;
+    // Start in the wall pose, step out to greet, then ease back to rest.
+    const unfold = ease((time - 1.22) / 1.04);
+    const rest = ease((time - 4.48) / 1.18);
+    const lean = 1 - unfold + rest;
+    const fold = 1 - ease((time - 1.17) / .86) + ease((time - 4.68) / .96);
+    const raised = ease((time - 2.04) / .69) * (1 - ease((time - 3.95) / .62));
+    const wave = sin((time - 2.62) * 10.4) * raised;
+    const breath = sin(time * 2.3);
+    const stride = sin(PI * lean);
+    const shift = -6 + 9 * raised;
+    const down = 5 + 5 * lean + 16 * stride + 2 * breath;
+    root.rotation.y = orbit + .1 - 1.57 * lean;
+    root.position.y = 13;
     torso.position.set(shift, 850 + down, 0);
-    torso.rotation.set(-0.002 * dip + 0.02 * breath, -0.09 * raised - 0.14 * settle + 0.2 * jump,
-      -0.09 * rise + 0.042 * raised + 0.056 * settle + 0.012 * breath);
-    leftLeg(shift, down, -jump * 47, jump * 70);
-    rightLeg(shift, down, step * 17, rise * 46 + jump * 32);
-    head.rotation.set(0.044 - 0.004 * dip + 0.062 * nod - 0.095 * lookY,
-      0.047 + 0.14 * jump + 0.12 * settle + 0.2 * lookX + 0.024 * sin(t * 1.65),
-      0.038 + 0.11 * rise - 0.105 * raised - 0.106 * settle + 0.027 * breath);
-    locks.rotation.z = -0.35 * jump + 0.10 * sin(t * 7 - 0.6) * (1 - ease((t - 0.6) / 1.1))
-      + 0.046 * sin(t * 2.3 - 0.72) + 0.028 * wave;
-    locks.rotation.y = -0.24 * jump + 0.034 * sin(t * 1.93);
-    left.shoulder.rotation.set(-0.05 + rise * 0.32, 0, 0.161 + 0.98 * jump + 0.23 * rise + 0.055 * breath);
-    left.elbow.rotation.set(0.17 + 0.17 * raised, 0, -0.08 - 0.13 * settle);
-    left.wrist.rotation.set(0.19, -0.15, -0.12);
-    left.flex(0.5 * jump,t);
-    right.shoulder.rotation.set(-0.12 - 0.14 * rise + 0.19 * raised + 0.36 * settle, 0, -0.20 - 1.2 * raised - 0.54 * settle - 1.05 * jump);
-    right.elbow.rotation.set(0.327 + 0.91 * settle + 0.23 * raised,0,
-      -0.05 - 1.27 * raised + wave * 0.23 + 1.62 * settle);
-    right.wrist.rotation.set(0.11, 0.34 * (1 - raised) + 0.24 * nod - 0.48 * settle, -0.24 * raised + 0.26 * wave + 0.29 * settle);
-    right.flex(raised + jump*0.6,t);
-    if (!bound) {
-      scene.updateMatrixWorld(true);
-      camera.updateMatrixWorld();
-      bindHair(camera);
-      bound = true;
-    }
+    torso.rotation.set(.245*lean + .012*breath, -.11*raised, .035 + .06*lean);
+    leftLeg(shift,down,0,0,lean);
+    rightLeg(shift,down,15,62*stride,lean);
+    head.rotation.set(.045 - .14*lean + .06*sin(time*6)*raised - .095*lookY,
+      .77*lean + .2*lookX + .042*sin(time*1.65), -.07*raised - .12*lean + .022*breath);
+    locks.rotation.z = .12*stride + .04*sin(time*2.3-.72) + .025*wave;
+    locks.rotation.y = -.18*stride + .03*sin(time*1.93);
+    left.shoulder.rotation.set(-.04, 0, .24 + .04*breath);
+    left.elbow.rotation.set(.23, 0, -.12);
+    left.pose(fold,0,0,time);
+    right.shoulder.rotation.set(-.05 + .48*raised, 0, -.26 - 1.21*raised);
+    right.elbow.rotation.set(.24,0,.09);
+    right.pose(fold,raised,wave,time);
     renderer.render(scene, camera);
+    // Fade the wall when the foot leaves it or the visitor turns the model.
+    return ease((lean - .65) / .35) * ease((cos(orbit) - .92) / .08);
   }
   return {
     canvas, render,
@@ -440,6 +583,7 @@ export function createSpidyRig(reference: HTMLImageElement) {
       });
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
+      panels.dispose();
       tint.dispose();
       map.dispose();
       renderer.dispose();

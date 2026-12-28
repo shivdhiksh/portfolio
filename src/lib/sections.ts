@@ -1,5 +1,5 @@
 import { certifications } from "@/data/certifications";
-import { experiences } from "@/data/experience";
+import { experiences, hackathons } from "@/data/experience";
 import { projects } from "@/data/projects";
 import { skillCategories } from "@/data/skills";
 
@@ -71,10 +71,10 @@ export const SECTIONS: SectionMeta[] = [
     title: "Experience",
     colors: ["#22d3ee", "#8b5cf6"],
     lines: [
-      "Shiva's internships and certifications, with what he actually did in each.",
-      "Experience and certifications again. Two internships so far, with more to come.",
+      "Explore Shiva's internships, certifications and three hackathons in Hyderabad.",
+      "Scroll down to see what Shiva built at the Hyderabad hackathons.",
     ],
-    facts: [`${experiences.length} internships`, `${certifications.length} certifications`],
+    facts: [`${experiences.length} internships`, `${certifications.length} certifications`, `${hackathons.length} hackathons`],
   },
   {
     id: "signal",

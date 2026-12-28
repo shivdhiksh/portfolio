@@ -884,6 +884,54 @@ button {
   font-size: 0.9rem;
   margin-bottom: 0.6rem;
 }
+#hackathons {
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+  scroll-margin-top: 6rem;
+}
+.hackathon-heading, .hackathon-location {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.hackathon-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+.hackathon-grid {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+}
+.hackathon {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.2rem, 2vw, 2rem);
+}
+.hackathon .mono {
+  color: var(--cyan);
+  line-height: 1.5;
+}
+.hackathon h4 {
+  margin: .9rem 0 .6rem;
+  font-size: clamp(1.35rem,1.8vw,1.8rem);
+  line-height: 1.18;
+  font-weight: 500;
+  letter-spacing: -.03em;
+}
+.hackathon-location {
+  font-size: .87rem;
+  color: var(--gold);
+}
+.hackathon-location svg { flex-shrink: 0; }
+.hackathon .body-copy {
+  margin: 1rem 0 auto;
+  font-size: .94rem;
+}
+.hackathon .project-tech { list-style: none; }
+@media (max-width: 940px) {
+  .hackathon-grid { grid-template-columns: minmax(0,1fr); }
+}
 .journey-grid {
   display: grid;
   gap: clamp(2rem, 5vw, 5rem);
@@ -1837,49 +1885,34 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
-  --depth-x: 80cqw;
-  --depth-y: 320px;
-  padding: clamp(1rem, 4vh, 2.7rem) clamp(2rem, 15vw, 14rem);
+  padding: var(--rise, 7rem) clamp(2.4rem, 15vw, 14rem) 1.25rem;
   overflow: clip;
-  perspective: max(1050px, 194cqw);
-  transform-style: preserve-3d;
+  isolation: isolate;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
+}
+@media (max-width: 720px) {
+  .project-stage { padding-inline: clamp(1.4rem, 7.5vw, 3.2rem); }
+  .project-slide .mission { padding-inline: 1rem; }
 }
 .project-stage[data-dragging] {
   cursor: grabbing;
   user-select: none;
 }
-.project-stage[data-dragging] .project-slide {
-  transition: opacity 220ms ease;
-}
 .project-slide {
   grid-area: 1 / 1;
   display: grid;
   min-width: 0;
-  opacity: 0;
   pointer-events: none;
-  /* Tilt all faces together around a second pivot. This keeps the shared
-     edges joined even when a grab moves diagonally. */
-  transform: scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) translateZ(calc(var(--pullback, 0px) - var(--depth-y)))
-    rotateX(var(--pitch, 0deg)) translateZ(calc(var(--depth-y) - var(--depth-x)))
-    rotateY(calc(var(--turn) + var(--yaw, 0deg))) translateZ(var(--depth-x));
   backface-visibility: hidden;
-  transition: transform 590ms cubic-bezier(.2,.72,.17,1), opacity 320ms ease, filter 380ms ease;
-}
-.project-stage[data-vertical] .project-slide {
-  transform: scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) translateZ(calc(var(--pullback, 0px) - var(--depth-x)))
-    rotateY(var(--yaw, 0deg)) translateZ(calc(var(--depth-x) - var(--depth-y)))
-    rotateX(calc(var(--pitch, 0deg) - var(--turn))) translateZ(var(--depth-y));
-}
-.project-slide[data-position="near"] {
-  opacity: .9;
-  filter: brightness(.63);
+  transform-origin: center;
 }
 .project-slide[data-position="active"] {
   touch-action: pinch-zoom;
-  opacity: 1;
   pointer-events: auto;
+}
+.project-stage[data-dragging] .project-slide {
+  will-change: transform;
 }
 .project-slide .mission {
   background: linear-gradient(125deg, #0b2233 0%, #06101dfc 42%, #040b15 100%);
@@ -1901,6 +1934,12 @@ body {
   justify-content: center;
   gap: 1rem;
 }
+.project-hint {
+  text-align: center;
+  margin-top: .65rem;
+  color: var(--bone-dim);
+  font-size: .8rem;
+}
 .project-controls button {
   display: grid;
   place-items: center;
@@ -1908,16 +1947,7 @@ body {
   min-height: 44px;
   padding: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .project-stage[data-dragging] .project-slide,
-  .project-slide {
-    --pitch: 0deg;
-    --yaw: 0deg;
-    --pullback: 0px;
-    --zoom: 1;
-    transition: none;
-  }
-}
+
 .project-tech:not(:empty) {
   margin-top: 1.2rem;
 }
@@ -2005,7 +2035,7 @@ body {
   --spidy-height: clamp(245px, 39svh, 360px);
 }
 #contact {
-  padding-bottom: calc(var(--spidy-height) - 76px);
+  padding-bottom: calc(var(--spidy-height) - 76px + min(144px, 16svh));
 }
 .site-foot {
   padding-right: calc(var(--spidy-height) * .6 + 20px);
@@ -2020,6 +2050,22 @@ body {
   aspect-ratio: 1114 / 1411;
   isolation: isolate;
   pointer-events: none;
+}
+.spidy-finale::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 65%;
+  right: 0;
+  top: 3%;
+  bottom: 5%;
+  border-left: 1px solid #6eefff;
+  background:
+    repeating-linear-gradient(0deg, #5edffb21 0 1px, transparent 1px 18px),
+    linear-gradient(90deg, #12cbe84a, transparent);
+  mask-image: linear-gradient(transparent, black 26% 93%, transparent);
+  opacity: var(--wall, 0);
 }
 .spidy-avatar, .spidy-burst {
   position: absolute;
@@ -2125,5 +2171,5 @@ body {
     right: 17px;
     transform: rotate(135deg);
   }
-  #contact { padding-bottom: max(9rem, calc(var(--spidy-height) - 3rem)); }
+  #contact { padding-bottom: calc(var(--spidy-height) - 3rem + min(144px, 16svh)); }
 }

@@ -20,7 +20,6 @@ export const projects: Project[] = [
     description: "An AI-powered career mentoring platform, built during a hackathon in a 2-member team.",
     tech: ["Python", "Django", "Django REST Framework", "Docker", "Celery"],
     features: [
-      "Built an AI-powered career mentoring platform during a hackathon in a 2-member team.",
       "Developed modules for AI mock interviews, personalized roadmaps, resume ATS analysis, and career guidance.",
       "Containerized the application using Docker and optimized background processing with Celery.",
     ],
@@ -33,7 +32,6 @@ export const projects: Project[] = [
       "A personal AI companion that lives on the computer as an autonomous agent: it understands natural-language commands and automates desktop and browser tasks.",
     tech: ["Python", "Ollama (Llama 3.2)", "AsyncIO", "ChromaDB", "SQLite", "Git"],
     features: [
-      "Designed and developed a modular AI desktop assistant capable of understanding natural language commands and automating desktop and browser tasks.",
       "Built desktop automation features to launch applications, search files, control browsers, and manage system operations through intelligent skills.",
     ],
     github: "https://github.com/shivdhiksh/spidy-ai",
@@ -74,9 +72,12 @@ export const projects: Project[] = [
     id: "nexus-careeros",
     title: "Nexus CareerOS",
     category: "AI · Career tools",
-    description: "An autonomous AI platform for career intelligence.",
-    tech: [],
-    features: [],
+    description: "I built NEXUS AI for the PromptWars hackathon to help students choose a career path and plan what to learn next.",
+    tech: ["Gemini", "NVIDIA Nemotron", "Firebase", "React", "TypeScript"],
+    features: [
+      "The Career Digital Twin adapts the roadmap when a student changes goals, gains a skill or has less time to study.",
+      "Students can track their progress and find opportunities as they learn.",
+    ],
     github: "https://github.com/shivdhiksh/nexus-careeros",
   },
   {

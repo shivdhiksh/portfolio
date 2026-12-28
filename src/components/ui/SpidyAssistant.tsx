@@ -85,6 +85,7 @@ export default function SpidyAssistant() {
   const [bubble, setBubble] = useState(false);
   // Auto-pilot tour: a spider crawls onto the screen while the page scrolls itself to the bottom.
   const launcher = useRef<HTMLButtonElement>(null);
+  const crawler = useRef<{ x: number; y: number } | null>(null);
   const [transformed, setTransformed] = useState(false);
   const [crawling, setCrawling] = useState(false);
   const [reduceMotion] = useState(
@@ -259,10 +260,10 @@ export default function SpidyAssistant() {
 
   return (
     <>
-      {ready && !crawling && (
-        <SpidyFinale launcher={launcher} onTransform={setTransformed} muted={screenOff} />
+      {ready && (
+        <SpidyFinale launcher={launcher} crawler={crawler} onTransform={setTransformed} muted={screenOff} />
       )}
-      {crawling && <SpiderCrawl onDone={() => setCrawling(false)} />}
+      {crawling && <SpiderCrawl position={crawler} transformed={transformed} onDone={() => setCrawling(false)} />}
 
       {/* The tether Spidy hangs from; it sways as he swings */}
       <motion.div

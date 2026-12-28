@@ -36,12 +36,13 @@ function portraitDots(image: HTMLImageElement | HTMLCanvasElement, height: numbe
 }
 
 type Props = {
+  crawler: RefObject<{ x: number; y: number } | null>;
   launcher: RefObject<HTMLButtonElement | null>;
   onTransform: (visible: boolean) => void;
   muted: boolean;
 };
 
-export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
+export default function SpidyFinale({ launcher, crawler, onTransform, muted }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const portrait = useRef<HTMLImageElement>(null);
   const particles = useRef<HTMLCanvasElement>(null);
@@ -54,16 +55,16 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
 
   useEffect(() => {
     if (!loaded) return;
-    let timer = 0;
     const check = () => {
       const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
-      clearTimeout(timer);
-      if (remaining > 75) {
+      // Separate enter/exit distances keep the finale stable during scroll bounce.
+      const threshold = Math.min(144, innerHeight * 0.16);
+      if (remaining > threshold + 48) {
         dismissed.current = false;
         setVisible(false);
         onTransform(false);
-      } else if (remaining <= 22 && !dismissed.current) {
-        timer = window.setTimeout(() => setVisible(true), 180);
+      } else if (remaining <= threshold && !dismissed.current) {
+        setVisible(true);
       }
     };
     check();
@@ -72,7 +73,6 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
     const observer = new ResizeObserver(check);
     observer.observe(document.body);
     return () => {
-      clearTimeout(timer);
       observer.disconnect();
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
@@ -99,6 +99,7 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
     const release = () => {
       window.removeEventListener("pointermove", track);
       cancelAnimationFrame(frame);
+      host.style.removeProperty("--wall");
       rig?.canvas.remove();
       rig?.dispose();
       rig = null;
@@ -134,13 +135,18 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
         return;
       }
       host.dataset.phase = "burst";
+      const spider = crawler.current;
+      // Cover both actual origins, including a launcher dragged to the opposite edge.
+      const bounds = host.getBoundingClientRect();
+      canvas.style.width = Math.ceil(bounds.right - Math.min(button.left, spider?.x ?? Infinity, box.left) + h * 1.35) + "px";
+      canvas.style.height = Math.ceil(bounds.bottom - Math.min(button.top, spider?.y ?? Infinity, box.top) + h * 1.35) + "px";
       const area = canvas.getBoundingClientRect();
-      const scale = Math.min(devicePixelRatio, 2);
+      const scale = Math.min(devicePixelRatio, 2, 2000 / Math.max(area.width, area.height));
       canvas.width = Math.ceil(area.width * scale);
       canvas.height = Math.ceil(area.height * scale);
       ctx.scale(scale, scale);
-      const fromX = button.left + button.width / 2 - area.left;
-      const fromY = button.top + button.height / 2 - area.top;
+      const origins = [{ x: button.left + button.width / 2 - area.left, y: button.top + button.height / 2 - area.top }];
+      if (spider) origins.push({ x: spider.x - area.left, y: spider.y - area.top });
       orbit.current = 0;
       grab.current = null;
       const dots = portraitDots(rig?.canvas ?? image, h);
@@ -154,24 +160,30 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
           ctx.clearRect(0, 0, area.width, area.height);
           ctx.globalAlpha = 1 - smooth((t - 1.66) / 0.48);
           const burst = 1 - (1 - Math.min(1, t / 0.58)) ** 3;
-          for (const p of dots) {
+          for (let i = 0; i < dots.length; i++) {
+            const p = dots[i];
+            const from = origins[i % origins.length];
             const gather = smooth((t - 0.32 - p.delay) / 0.98);
             const swirl = Math.sin(gather * Math.PI) * 0.26;
-            const x = fromX + h * (burst * p.dx - swirl * p.dy);
-            const y = fromY + h * (burst * p.dy + swirl * p.dx);
+            const x = from.x + h * (burst * p.dx - swirl * p.dy) * (from.x < area.width / 2 ? -1 : 1);
+            const y = from.y + h * (burst * p.dy + swirl * p.dx);
             ctx.fillStyle = p.color;
             ctx.fillRect(x + (box.left - area.left + box.width * p.x - x) * gather,
               y + (box.top - area.top + h * p.y - y) * gather, p.size, p.size);
           }
           if (t < 0.53) {
             ctx.globalAlpha = (1 - t / 0.53) ** 2;
-            ctx.beginPath();
-            ctx.arc(fromX, fromY, 22 + t * h, 0, Math.PI * 2);
-            ctx.strokeStyle = "#7afaff";
-            ctx.lineWidth = 2;
-            ctx.stroke();
+            for (const from of origins) {
+              ctx.beginPath();
+              ctx.arc(from.x, from.y, 22 + t * h, 0, Math.PI * 2);
+              ctx.strokeStyle = "#7afaff";
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
           }
-          (rig?.canvas ?? image).style.opacity = String(smooth((t - 1.68) / 0.43));
+          const reveal = String(smooth((t - 1.68) / 0.43));
+          (rig?.canvas ?? image).style.opacity = reveal;
+          if (rig) host.style.setProperty("--wall", reveal);
         } else if (rig) {
           if (host.dataset.phase === "burst") {
             rig.canvas.style.opacity = "1";
@@ -180,18 +192,19 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
             window.addEventListener("pointermove", track, { passive: true });
           }
           const wave = t - 2.18;
-          if (wave > 2.08 && host.dataset.phase === "wave") {
+          if (wave > 2.68 && host.dataset.phase === "wave") {
             host.dataset.phase = "greeting";
             setGreeting(true);
           }
-          if (wave > 5 && host.dataset.phase === "greeting") host.dataset.phase = "rest";
+          if (wave > 5.7 && host.dataset.phase === "greeting") host.dataset.phase = "rest";
           const dt = t - lastRender;
-          if (dt > 1 / (wave < 5 || grab.current ? 55 : 24)) {
+          if (dt > 1 / (wave < 5.7 || grab.current ? 55 : 24)) {
             const follow = 1 - Math.exp(-dt * 6);
             lookX += (targetX - lookX) * follow;
             lookY += (targetY - lookY) * follow;
             angle += (orbit.current - angle) * (1 - Math.exp(-dt * 21));
-            rig.render(wave, lookX, lookY, angle);
+            const wall = rig.render(wave, lookX, lookY, angle);
+            host.style.setProperty("--wall", String(wall));
             lastRender = t;
           }
         } else {
@@ -219,7 +232,7 @@ export default function SpidyFinale({ launcher, onTransform, muted }: Props) {
       window.removeEventListener("resize", resized);
       reduced.removeEventListener("change", finish);
     };
-  }, [visible, launcher, onTransform]);
+  }, [visible, launcher, crawler, onTransform]);
 
   return (
     <div ref={root} className="spidy-finale">

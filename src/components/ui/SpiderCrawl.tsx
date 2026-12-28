@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { createSpiderModel } from "./spiderModel";
 
 interface Props {
+  position: RefObject<{ x: number; y: number } | null>;
+  transformed: boolean;
   /** Called once the spider has left the screen, whether it finished the page or was interrupted. */
   onDone: () => void;
 }
@@ -33,7 +35,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2,
  * exactly as long as it takes the page to slide one stride past, then swings forward in an arc, so
  * nothing slides. Any touch, key press or scroll turns the spider around and sends it back up.
  */
-export default function SpiderCrawl({ onDone }: Props) {
+export default function SpiderCrawl({ onDone, position, transformed }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const doneRef = useRef(onDone);
 
@@ -65,7 +67,7 @@ export default function SpiderCrawl({ onDone }: Props) {
     resize();
     window.addEventListener("resize", resize);
 
-    let phase: "enter" | "crawl" | "exit" | "leave" = "enter";
+    let phase: "enter" | "crawl" | "leave" = "enter";
     let phaseAt = performance.now();
     let last = performance.now();
     let elapsed = 0;
@@ -180,12 +182,7 @@ export default function SpiderCrawl({ onDone }: Props) {
         window.scrollTo({ top: scrollPos, behavior: "instant" });
         bodyY = targetY + Math.sin(elapsed * 1.5) * 6 * scale;
         gaitSpeed = Math.max(speed, 70);
-        if (remaining <= 0.5) setPhase("exit");
-      } else if (phase === "exit") {
-        exitVel += 420 * dt;
-        bodyY += exitVel * dt;
-        gaitSpeed = 130 + exitVel;
-        if (bodyY > h + 160) finish();
+        if (maxScroll - scrollPos <= 0.5) finish();
       } else {
         // Turn around, then scramble up the thread.
         facing = Math.min(Math.PI, facing + dt * 14);
@@ -209,6 +206,9 @@ export default function SpiderCrawl({ onDone }: Props) {
       const bodyX = w * 0.5 + wander * amp + sway * 1.4 * scale;
       const ang = lean + facing + sway * 0.035;
 
+      // Keep scrolling after the particle handoff, without drawing a second spider.
+      position.current = { x: bodyX, y: bodyY };
+      if (canvas.hidden) return;
       ctx.clearRect(0, 0, w, h);
 
       // Silk thread: from the abdomen while heading down, from the spider itself while climbing back.
@@ -359,17 +359,19 @@ export default function SpiderCrawl({ onDone }: Props) {
     raf = requestAnimationFrame(frame);
 
     return () => {
+      position.current = null;
       cancelAnimationFrame(raf);
       model?.dispose();
       window.removeEventListener("resize", resize);
       events.forEach((ev) => window.removeEventListener(ev, interrupt));
       window.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [position]);
 
   return (
     <canvas
       ref={ref}
+      hidden={transformed}
       aria-hidden
       style={{ position: "fixed", inset: 0, width: "100%", height: "100%", zIndex: 1200, pointerEvents: "none" }}
     />

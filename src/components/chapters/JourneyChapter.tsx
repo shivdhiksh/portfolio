@@ -1,8 +1,8 @@
 "use client";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
-import { experiences } from "@/data/experience";
+import { ArrowUpRight, MapPin } from "lucide-react";
+import { experiences, hackathons } from "@/data/experience";
 import { certifications } from "@/data/certifications";
 import { MaskLines, Rv, SecHead } from "@/components/ui/Reveal";
 
@@ -15,7 +15,7 @@ export default function JourneyChapter() {
     <section className="chapter" id="journey">
       <div className="ghost-num" aria-hidden>04</div>
       <div className="chapter-inner">
-        <SecHead num="04" label="Experience" right="Work & certifications" />
+        <SecHead num="04" label="Experience" right="Work, certifications & hackathons" />
         <MaskLines className="h-sec" lines={["Where I've", <>worked &amp; <em>learned.</em></>]} />
 
         <div className="journey-grid" style={{ marginTop: "2.4rem" }}>
@@ -78,6 +78,29 @@ export default function JourneyChapter() {
             </div>
           </div>
         </div>
+
+        <section id="hackathons" aria-labelledby="hackathon-title">
+          <div className="hackathon-heading">
+            <h3 className="eyebrow" id="hackathon-title"><span className="dot" /> Hackathons</h3>
+            <a href="https://www.linkedin.com/in/shivdhiksh/recent-activity/all/"
+              target="_blank" rel="noopener noreferrer" className="btn-line">
+              LinkedIn posts <ArrowUpRight size={14} />
+            </a>
+          </div>
+          <div className="hackathon-grid">
+            {hackathons.map((event, i) => (
+              <article className="panel hackathon" key={event.name} data-assemble={i * 50}>
+                <p className="mono">{event.organizer}</p>
+                <h4>{event.name}</h4>
+                <p className="hackathon-location"><MapPin size={15} aria-hidden /> {event.venue}, Hyderabad</p>
+                <p className="body-copy">{event.description}</p>
+                <ul className="project-tech" aria-label="Technologies">
+                  {event.tech.map((tech) => <li key={tech} className="chip">{tech}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
       </div>
     </section>
   );
