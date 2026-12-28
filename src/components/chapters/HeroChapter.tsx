@@ -8,12 +8,13 @@ import { useEntered } from "@/hooks/useEntered";
 
 const ROLES = ["AI Developer", "Full Stack Engineer", "ML Enthusiast", "Problem Solver"];
 
-function useTypewriter(words: string[]) {
+function useTypewriter(words: string[], enabled: boolean) {
   const [text, setText] = useState("");
   const [word, setWord] = useState(0);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     const current = words[word % words.length];
     const id = setTimeout(
       () => {
@@ -31,7 +32,7 @@ function useTypewriter(words: string[]) {
       deleting ? 40 : 90
     );
     return () => clearTimeout(id);
-  }, [text, deleting, word, words]);
+  }, [text, deleting, word, words, enabled]);
 
   return text;
 }
@@ -44,8 +45,15 @@ const CHIPS = [
 ];
 
 export default function HeroChapter() {
-  const role = useTypewriter(ROLES);
   const entered = useEntered();
+  const role = useTypewriter(ROLES, entered);
+  const [lettering, setLettering] = useState(false);
+  useEffect(() => {
+    const begin = () => setLettering(true);
+    window.addEventListener("spidy:lettering", begin);
+    return () => window.removeEventListener("spidy:lettering", begin);
+  }, []);
+  const visibility = entered ? "visible" : "hidden";
   const { scrollY } = useScroll();
   const copyY = useTransform(scrollY, [0, 700], [0, 160]);
   const copyOpacity = useTransform(scrollY, [0, 520], [1, 0]);
@@ -56,8 +64,8 @@ export default function HeroChapter() {
         <Rv className="eyebrow" y={10} when={entered}>
           <span className="dot" /> Portfolio · Introduction
         </Rv>
-        <HeroName entered={entered} />
-        <div className="hero-sub" data-assemble={350}>
+        <HeroName entered={lettering} />
+        <div className="hero-sub" data-assemble={0} style={{ visibility }}>
           <p className="lead">
             AI developer and full-stack engineer. I build intelligent systems and the software around them, from
             machine-learning models to products that ship.
@@ -82,8 +90,8 @@ export default function HeroChapter() {
 
       <div className="hero-spacer" />
 
-      <div className="hero-foot">
-        <Rv className="hero-cue" y={0} delay={1.1} when={entered}>
+      <div className="hero-foot" style={{ visibility }}>
+        <Rv className="hero-cue" y={0} delay={0.35} when={entered}>
           <span>Scroll to enter</span>
           <span className="track">
             <i />
@@ -91,7 +99,7 @@ export default function HeroChapter() {
         </Rv>
         <div className="chips">
           {CHIPS.map((c, i) => (
-            <div key={c.id} data-assemble={600 + i * 80}>
+            <div key={c.id} data-assemble={250 + i * 80}>
               <button className="chip-card" onClick={() => goToChapter(c.id)} style={{ width: "100%" }}>
                 <span className="num">{c.num}</span>
                 <span>
@@ -104,7 +112,7 @@ export default function HeroChapter() {
         </div>
       </div>
 
-      <div className="hero-side" aria-hidden>
+      <div className="hero-side" style={{ visibility }} aria-hidden>
         AI · Full Stack · ML
       </div>
     </section>

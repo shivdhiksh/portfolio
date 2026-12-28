@@ -84,10 +84,15 @@ export default function HeroName({ entered }: { entered: boolean }) {
   useLayoutEffect(() => {
     const root = heading.current;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (!entered || !root || reduced.matches) return;
+    if (!entered || !root) return;
+    const reveal = () => {
+      document.documentElement.dataset.spidyReady = "1";
+      window.dispatchEvent(new Event("spidy:ready"));
+    };
+    if (reduced.matches || window.scrollY > 0) return reveal();
     const canvas = root.querySelector("canvas")!;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return reveal();
 
     const paths = Array.from(root.querySelectorAll("path"));
     const mobile = matchMedia("(max-width: 680px)");
@@ -113,7 +118,7 @@ export default function HeroName({ entered }: { entered: boolean }) {
     const observer = new ResizeObserver(() => { letters = layout(); });
     observer.observe(root);
     let frame = 0;
-    const finish = () => {
+    const cleanup = () => {
       cancelAnimationFrame(frame);
       for (const { path } of letters) path.style.removeProperty("opacity");
       canvas.width = canvas.height = 0;
@@ -121,7 +126,16 @@ export default function HeroName({ entered }: { entered: boolean }) {
       canvas.style.removeProperty("height");
       observer.disconnect();
       reduced.removeEventListener("change", finish);
+      window.removeEventListener("scroll", onScroll);
     };
+    const finish = () => {
+      cleanup();
+      reveal();
+    };
+    const onScroll = () => {
+      if (window.scrollY > 0) finish();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     let start = 0;
     const draw = (now: number) => {
@@ -158,7 +172,7 @@ export default function HeroName({ entered }: { entered: boolean }) {
     };
     reduced.addEventListener("change", finish);
     draw(performance.now());
-    return finish;
+    return cleanup;
   }, [entered]);
 
   return (

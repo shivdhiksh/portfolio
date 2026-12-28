@@ -55,10 +55,9 @@ export default function LoadingScreen() {
     if (entering) return;
     setEntering(true);
     const spread = reduce ? 200 : SPREAD_MS;
-    // The site (and Spidy's greeting) starts as the hologram thins out, not after it's gone.
+    // HeroName signals spidy:ready after the last letter or the first scroll.
     window.setTimeout(() => {
-      document.documentElement.dataset.spidyReady = "1";
-      window.dispatchEvent(new Event("spidy:ready"));
+      window.dispatchEvent(new Event("spidy:lettering"));
     }, spread * 0.45);
     window.setTimeout(() => setIsLoading(false), spread);
   }, [entering, reduce]);
