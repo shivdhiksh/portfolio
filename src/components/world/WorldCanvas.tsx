@@ -195,7 +195,7 @@ export default function WorldCanvas() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Phones get a lighter scene: fewer particles, a coarser terrain and a lower pixel ratio.
     const lite = window.innerWidth < 800;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.25));
     renderer.setClearColor(BASE_FOG);
 
     const scene = new THREE.Scene();
@@ -459,11 +459,13 @@ export default function WorldCanvas() {
     const tintA = new THREE.Color();
     const tintB = new THREE.Color();
     let smooth = getSceneProgress();
+    let target = smooth;
     let chapter = Math.min(SECTIONS.length - 1, Math.floor(smooth));
     let camX = 0;
     let camY = 0;
     let raf = 0;
     let last = performance.now();
+    let lastScroll = window.scrollY;
     let elapsed = 0;
 
     const frame = (now: number) => {
@@ -472,11 +474,18 @@ export default function WorldCanvas() {
         last = now;
         return;
       }
+      // Keep camera motion responsive, but draw ambient motion at 30 fps.
+      const scrolling = window.scrollY !== lastScroll;
+      const tracking = !reduce && (Math.abs(mouse.x * 4 - camX) > 0.01 ||
+        Math.abs(mouse.y * 2.4 + camY) > 0.01);
+      if (!scrolling && !tracking && now - last < 1000 / 30 - 1 &&
+          Math.abs(target - smooth) < 0.001) return;
+      lastScroll = window.scrollY;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsed += dt;
 
-      const target = Math.min(CAM.length - 1, getSceneProgress());
+      target = Math.min(CAM.length - 1, getSceneProgress());
       const before = smooth;
       smooth += (target - smooth) * (1 - Math.exp(-4.2 * dt));
       const vel = (smooth - before) / Math.max(dt, 0.001);

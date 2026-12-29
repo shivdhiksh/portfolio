@@ -14,17 +14,6 @@ export interface Project {
 
 export const projects: Project[] = [
   {
-    id: "valmentor-ai",
-    title: "ValMentor AI – AI Career & Interview Mentor",
-    category: "AI · Web",
-    description: "An AI-powered career mentoring platform, built during a hackathon in a 2-member team.",
-    tech: ["Python", "Django", "Django REST Framework", "Docker", "Celery"],
-    features: [
-      "Developed modules for AI mock interviews, personalized roadmaps, resume ATS analysis, and career guidance.",
-      "Containerized the application using Docker and optimized background processing with Celery.",
-    ],
-  },
-  {
     id: "spidy-ai",
     title: "Spidy – AI Desktop Assistant",
     category: "AI · Personal project",
@@ -90,14 +79,12 @@ export const projects: Project[] = [
     github: "https://github.com/shivdhiksh/Gestura",
   },
   {
-    id: "twitter-sentiment",
-    title: "Sentiment Classification of Large-Scale Twitter Data",
-    category: "NLP · Data",
-    description: "Classifies public sentiment in a large-scale Twitter dataset as positive, negative, or neutral.",
-    tech: ["Python", "Pandas", "NLTK"],
-    features: [
-      "Analyzed a large-scale dataset of Twitter data to classify public sentiment as positive, negative, or neutral.",
-      "Preprocessed raw text data by tokenizing, removing stop words, and cleaning noise to optimize model performance.",
-    ],
+    id: "sentinel-boot-tracker",
+    title: "Sentinel Boot Tracker",
+    category: "Windows · Automation",
+    description: "Get a Telegram notification whenever your Windows laptop starts up or shuts down.",
+    tech: ["Windows", "Telegram"],
+    features: [],
+    github: "https://github.com/shivdhiksh/sentinel-boot-tracker",
   },
 ];
